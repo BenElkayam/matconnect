@@ -691,7 +691,9 @@ function pictureAddress(meal) {
   if (brokenPictures.includes(meal.id)) return '';
   if (isText(meal.image)) return meal.image;
   const photo = PHOTOS[meal.id];
-  return photo ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(photo.file)}?width=500` : '';
+  if (!photo) return '';
+  const file = encodeURIComponent(photo.file);
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${photo.folder}/${file}/${photo.width ?? 500}px-${file}`;
 }
 
 function createPicture(meal) {
