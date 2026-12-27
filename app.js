@@ -5,7 +5,7 @@ const FAVORITES_KEY = 'matconnect:favorites';
 const OWN_KEY = 'matconnect:own-meals';
 
 // ---------- state: כל מה שמשתנה באפליקציה ----------
-let fridge = loadList(FRIDGE_KEY, isFood); // המצרכים שיש בבית: [{ name, api }]
+let fridge = loadFridge(); // המצרכים שיש בבית: [{ name, api }]
 let meals = []; // המתכונים שהגיעו מהשרת
 let ownMeals = loadList(OWN_KEY, isMeal); // מתכונים שהמשתמש הוסיף
 let favorites = loadList(FAVORITES_KEY, isMeal); // המתכונים המועדפים
@@ -17,6 +17,8 @@ let ownMessage = ''; // הודעה ליד טופס המתכון שלי
 let category = 'all';
 let onlyFavorites = false;
 let openMealId = null; // המתכון שפתוח עכשיו
+let searchNumber = 0; // המספר של החיפוש האחרון
+let savingOwnMeal = false; // כדי שלחיצה כפולה לא תשמור פעמיים
 
 // ---------- האלמנטים בדף ----------
 const searchForm = document.querySelector('#search-form');
@@ -57,27 +59,41 @@ function isFood(item) {
 }
 
 function isMeal(item) {
-  return isText(item?.id) && isText(item.name)
-    && Array.isArray(item.ingredients) && item.ingredients.every((food) => isText(food?.name));
+  return isText(item?.id) && isText(item.name) && isText(item.category)
+    && Array.isArray(item.ingredients) && item.ingredients.length > 0
+    && item.ingredients.every((food) => isText(food?.name));
 }
 
+// המקרר השמור, עם השמות המעודכנים מהמילון
+function loadFridge() {
+  return loadList(FRIDGE_KEY, isFood).map((food) => toFood(food.name) ?? food);
+}
+
+// מחזירה true אם השמירה הצליחה
 function saveList(key, list) {
   try {
     localStorage.setItem(key, JSON.stringify(list));
+    return true;
   } catch {
     notice = 'לא הצלחנו לשמור בדפדפן, אז השינוי ייעלם אחרי רענון.';
+    return false;
   }
 }
 
 // ---------- תרגום ----------
 // מקבלת מילה, ומחזירה מצרך מהמילון. null אם המילה לא מוכרת
 function toFood(word) {
-  const text = word.trim().toLowerCase();
+  const text = word
+    .replace(/[׳’]/g, "'") // גרש עברי הופך לגרש רגיל
+    .replace(/[.\u200e\u200f]/g, '') // נקודה וסימני כיוון נסתרים שמגיעים מהעתקה
+    .replace(/\s+/g, ' ') // כמה רווחים הופכים לאחד
+    .trim()
+    .toLowerCase();
   const food = FOODS.find((item) => item.names.includes(text) || hasName(item.api, text));
   if (food) return { name: food.names[0], api: food.api };
 
   // מילה באנגלית שלא במילון: שולחים אותה ל-API כמו שהיא
-  const isEnglish = /^[a-z -]+$/.test(text);
+  const isEnglish = /^[a-z][a-z -]+$/.test(text);
   return isEnglish ? { name: text, api: [text] } : null;
 }
 
@@ -94,7 +110,7 @@ function hasName(list, name) {
 
 // "ביצים, בצל" ← ['ביצים', 'בצל']
 function splitWords(text) {
-  return text.split(',').map((word) => word.trim()).filter((word) => word !== '');
+  return text.split(/[,;]/).map((word) => word.trim()).filter((word) => word !== '');
 }
 
 // ---------- שרת ----------
@@ -106,7 +122,7 @@ async function fetchMeals(path) {
     throw new Error(`השרת החזיר שגיאה ${res.status}`);
   }
   const data = await res.json();
-  return Array.isArray(data.meals) ? data.meals : []; // כשאין תוצאות ה-API מחזיר null
+  return Array.isArray(data?.meals) ? data.meals.filter(Boolean) : []; // כשאין תוצאות ה-API מחזיר null
 }
 
 // כל ה-id של המתכונים שיש בהם המצרך, בלי כפילויות
@@ -119,18 +135,19 @@ async function fetchMealIds(food) {
 }
 
 // ממירה מתכון מהמבנה של ה-API למבנה שלנו.
-// אם ה-API ישתנה או יוחלף, זה המקום היחיד שצריך לתקן
+// אם שדה ב-API משנה שם, מתקנים כאן, והתצוגה לא משתנה
 function normalizeMeal(meal) {
   const numbers = Array.from({ length: 20 }, (_, i) => i + 1); // 1 עד 20
   const ingredients = numbers
     .map((n) => ({ name: meal[`strIngredient${n}`], measure: meal[`strMeasure${n}`] }))
-    .filter((item) => isText(item.name));
+    .filter((item) => isText(item.name))
+    .map((item) => ({ ...item, name: item.name.trim() }));
 
   return {
-    id: meal.idMeal,
+    id: String(meal.idMeal ?? ''),
     name: meal.strMeal,
     image: meal.strMealThumb,
-    category: meal.strCategory,
+    category: isText(meal.strCategory) ? meal.strCategory : 'Miscellaneous',
     instructions: meal.strInstructions,
     video: meal.strYoutube,
     ingredients,
@@ -138,7 +155,8 @@ function normalizeMeal(meal) {
 }
 
 async function loadMeals() {
-  const searched = fridge; // זוכרים מה היה במקרר כשהתחלנו לחפש
+  searchNumber += 1;
+  const mySearch = searchNumber; // זוכרים איזה חיפוש אנחנו
   meals = [];
   foundCount = 0;
   category = 'all';
@@ -159,16 +177,20 @@ async function loadMeals() {
 
     // 3. בוחרים את המתכונים עם הכי הרבה מצרכים שלנו, ומביאים את הפרטים שלהם
     const ids = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    if (mySearch !== searchNumber) return; // בינתיים התחיל חיפוש חדש, ורק הוא קובע
     const details = await Promise.all(
       ids.slice(0, MAX_MEALS).map((id) => fetchMeals(`lookup.php?i=${id}`))
     );
 
-    if (searched !== fridge) return; // המקרר השתנה בינתיים, וחיפוש חדש כבר רץ
+    if (mySearch !== searchNumber) return;
     meals = details.flat().map(normalizeMeal).filter(isMeal);
     foundCount = ids.length;
+    if (ids.length > 0 && meals.length === 0) {
+      throw new Error('הנתונים מהשרת הגיעו במבנה לא מוכר');
+    }
   } catch (err) {
-    if (searched !== fridge) return;
-    error = `לא הצלחנו לטעון מתכונים (${err.message}). בדקו את החיבור לאינטרנט ולחצו שוב על "מצאו לי מתכונים".`;
+    if (mySearch !== searchNumber) return;
+    error = `לא הצלחנו לטעון מתכונים (${err.message}). בדקו שיש חיבור לאינטרנט ולחצו שוב על "מצאו לי מתכונים".`;
   }
   loading = false;
   render();
@@ -184,7 +206,6 @@ function missingItems(meal) {
 }
 
 function matchPercent(meal) {
-  if (meal.ingredients.length === 0) return 0; // אי אפשר לחלק באפס
   const have = meal.ingredients.length - missingItems(meal).length;
   return Math.round((have / meal.ingredients.length) * 100);
 }
@@ -217,7 +238,7 @@ function addFoods(text) {
     return list.some((item) => item.name === food.name) ? list : [...list, food];
   }, fridge);
 
-  notice = unknown.length > 0 ? `לא מכירים: ${unknown.join(', ')}. נסו שם אחר, או כתבו באנגלית.` : '';
+  notice = unknown.length > 0 ? `לא מכירים: ${unknown.join(', ')}. כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות, או נסו באנגלית.` : '';
   saveList(FRIDGE_KEY, fridge);
   loadMeals();
 }
@@ -234,6 +255,7 @@ function isFavorite(id) {
 }
 
 function toggleFavorite(meal) {
+  notice = '';
   favorites = isFavorite(meal.id)
     ? favorites.filter((item) => item.id !== meal.id)
     : [...favorites, meal];
@@ -242,6 +264,7 @@ function toggleFavorite(meal) {
 }
 
 function removeOwnMeal(id) {
+  ownMessage = '';
   ownMeals = ownMeals.filter((meal) => meal.id !== id);
   favorites = favorites.filter((meal) => meal.id !== id);
   saveList(OWN_KEY, ownMeals);
@@ -262,6 +285,7 @@ async function readImage(file) {
 }
 
 async function addOwnMeal() {
+  if (savingOwnMeal) return;
   const words = splitWords(ownIngredients.value);
   if (ownName.value.trim() === '' || words.length === 0) {
     ownMessage = 'צריך שם ולפחות מצרך אחד.';
@@ -269,6 +293,7 @@ async function addOwnMeal() {
     return;
   }
 
+  savingOwnMeal = true;
   try {
     const file = ownImage.files[0];
     const meal = {
@@ -281,14 +306,16 @@ async function addOwnMeal() {
       ingredients: words.map((word) => ({ name: toFood(word)?.name ?? word, measure: '' })),
     };
     ownMeals = [...ownMeals, meal];
-    saveList(OWN_KEY, ownMeals);
-    ownMessage = `"${meal.name}" נוסף לרשימת המתכונים.`;
+    ownMessage = saveList(OWN_KEY, ownMeals)
+      ? `"${meal.name}" נוסף לרשימת המתכונים.`
+      : `"${meal.name}" מוצג, אבל אין מקום לשמור אותו והוא ייעלם אחרי רענון.`;
     category = 'all';
     onlyFavorites = false;
     ownForm.reset();
   } catch {
     ownMessage = 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG או PNG.';
   }
+  savingOwnMeal = false;
   render();
 }
 
@@ -344,7 +371,7 @@ function createRecipe(meal) {
   instructions.dir = 'auto'; // אנגלית משמאל לימין, עברית מימין לשמאל
   recipe.append(list, instructions);
 
-  if (meal.video) {
+  if (isText(meal.video) && meal.video.startsWith('https://')) { // רק קישור רגיל
     const link = makeElement('a', '', 'סרטון הכנה ב-YouTube');
     link.href = meal.video;
     link.target = '_blank';
@@ -378,9 +405,11 @@ function createCard(meal) {
     openMealId = isOpen ? null : meal.id;
     render();
   });
+  openButton.id = `open-${meal.id}`; // ה-id עוזר ל-render להחזיר את הפוקוס
   openButton.setAttribute('aria-expanded', String(isOpen));
 
   const favButton = createButton('fav', isFavorite(meal.id) ? '⭐ במועדפים' : '☆ למועדפים', () => toggleFavorite(meal));
+  favButton.id = `fav-${meal.id}`;
   favButton.setAttribute('aria-pressed', String(isFavorite(meal.id)));
   actions.append(openButton, favButton);
 
@@ -409,11 +438,16 @@ function statusText(list) {
   if (onlyFavorites) return `מציגים ${list.length} מועדפים`;
   if (fridge.length === 0) return 'המקרר ריק. הוסיפו מצרך אחד לפחות כדי לקבל מתכונים.';
   if (meals.length === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
-  return `נמצאו ${foundCount} מתכונים, ואלה ${meals.length} המתאימים ביותר`;
+  return `נמצאו ${foundCount} מתכונים. מוצגים ${list.length}, מההתאמה הגבוהה לנמוכה`;
 }
 
-// הפונקציה היחידה שכותבת לדף. קוראים לה אחרי כל שינוי ב-state
+// הפונקציה היחידה שמציגה מידע בדף. קוראים לה אחרי כל שינוי ב-state
 function render() {
+  const focusedId = document.activeElement?.id; // איפה המשתמש עומד עכשיו
+
+  // סוגי המנות שיש להם מתכון. אם הסוג שנבחר נעלם, חוזרים ל"הכול"
+  const categories = [...new Set(allMeals().map((meal) => meal.category))];
+  if (!categories.includes(category)) category = 'all';
   const list = visibleMeals();
 
   // המקרר
@@ -422,8 +456,7 @@ function render() {
   noticeEl.textContent = notice;
   foodNames.replaceChildren(...FOODS.map((food) => createOption(food.names[0], '')));
 
-  // הסינון: רק סוגי מנות שיש להם מתכון
-  const categories = [...new Set(allMeals().map((meal) => meal.category))];
+  // הסינון
   categorySelect.replaceChildren(
     createOption('all', 'הכול'),
     ...categories.map((name) => createOption(name, CATEGORY_NAMES[name] ?? name))
@@ -440,6 +473,9 @@ function render() {
 
   // הכרטיסים
   results.replaceChildren(...list.map(createCard));
+
+  // הכפתורים נבנו מחדש, אז מחזירים את הפוקוס למי שעובד עם המקלדת
+  if (focusedId) document.getElementById(focusedId)?.focus();
 }
 
 // ---------- אירועים ----------
@@ -470,6 +506,14 @@ favoritesButton.addEventListener('click', () => {
 ownForm.addEventListener('submit', (event) => {
   event.preventDefault();
   addOwnMeal();
+});
+
+// שינוי בלשונית אחרת של האתר: קוראים שוב את מה שנשמר
+window.addEventListener('storage', () => {
+  fridge = loadFridge();
+  favorites = loadList(FAVORITES_KEY, isMeal);
+  ownMeals = loadList(OWN_KEY, isMeal);
+  loadMeals();
 });
 
 loadMeals();
