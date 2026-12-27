@@ -13,14 +13,14 @@ const HARD_SIGNS = [
   { points: 1, text: 'יותר מ-8 מצרכים, בלי מצרכי בסיס', test: (meal) => countFoods(meal) > 8 },
   { points: 1, text: 'יותר מ-12 מצרכים, בלי מצרכי בסיס', test: (meal) => countFoods(meal) > 12 },
   { points: 1, text: 'יותר מ-12 שלבים', test: (meal) => countSteps(meal) > 12 },
-  { points: 1, text: 'טיגון', test: (meal) => mentions(meal, /\bfry|fried|saut|brown the|sear|טיגון|מטגנים|מקפיצים|משחימים|צורבים/) },
+  { points: 1, text: 'טיגון', test: (meal) => mentions(meal, /\bfry|fried|saut|brown the|sear|טיגון|מטגנים|מקפיצים|משחימים|מזהיבים|צורבים/) },
   { points: 1, text: 'בישול בסיר', test: (meal) => mentions(meal, /boil|simmer|poach|steam|מבשלים|רתיחה|מרתיחים/) },
   { points: 1, text: 'תנור או גריל', test: (meal) => mentions(meal, /oven|bake|roast|grill|broil|barbecue|תנור|אופים|צולים/) },
   { points: 1, text: 'שני דברים במקביל', test: (meal) => mentions(meal, /meanwhile|for the (sauce|filling|topping|dressing|marinade)|בינתיים|מחבת נפרדת/) },
-  { points: 1, text: 'עיצוב ביד או ציפוי', test: (meal) => mentions(meal, /patties|into balls|meatballs|skewer|breadcrumbs|dredge|קציצות|כדורים|לביבות|מצפים|ציפוי/) },
-  { points: 2, text: 'בצק', test: (meal) => mentions(meal, /dough|knead|yeast|pastry|בצק|שמרים/) },
-  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את הפלפלים)|מילוי/) },
-  { points: 2, text: 'טיגון בשמן עמוק', test: (meal) => mentions(meal, /deep.?(fat|fry|fried|pan)|(inch(es)?|cm) of [a-z ]*oil|oil reaches|טיגון עמוק/) },
+  { points: 1, text: 'עיצוב ביד או ציפוי', test: (meal) => mentions(meal, /patties|into balls|meatballs|skewer|breadcrumbs|dredge|קציצות|כדורים|לביבות|קורצים|מצפים|ציפוי/) },
+  { points: 2, text: 'בצק', test: (meal) => mentions(meal, /dough|knead|yeast|pastry|בצק|שמרים|מרדדים/) },
+  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את הפלפלים|כל)|מגלגלים|מילוי|מלית/) },
+  { points: 2, text: 'טיגון בשמן עמוק', test: (meal) => mentions(meal, /deep.?(fat|fry|fried|pan)|(inch(es)?|cm) of [a-z ]*oil|oil reaches|(טיגון|שמן) עמוק/) },
   { points: 3, text: 'שלב עדין, כמו קצף ביצים, קרמל או ג\'לטין', test: (meal) => mentions(meal, /egg whites|peaks|caramel(?!i)|curdl|gelatin|חלבונים|ג'לטין/) },
 ];
 
@@ -78,7 +78,10 @@ const TIME_WORDS = [
   [/(\d+) and a half hours/g, '$1.5 hours'],
   [/\ban hour/g, '1 hour'],
   [/שעתיים/g, '2 שעות'],
-  [/(^|[^\d]\s|ל)שעה/g, '$1 1 שעה'],
+  [/כמה שעות/g, '3 שעות'],
+  [/לילה/g, '8 שעות'],
+  [/שעה וחצי/g, '1.5 שעות'],
+  [/(^|[^\d]\s|ל|כ)שעה/g, '$1 1 שעה'],
   [/overnight/g, '8 hours'],
   [/(\d+) (more|extra|additional)/g, '$1'], // "10 more minutes"
 ];
@@ -125,10 +128,18 @@ function toGrams(measure, pieceGrams = 100) {
   const metric = text.match(/([\d.]+)\s*(?:(kg|grams?|gr|g|ml|cl|l)\b|(ק"ג|גרם|מ"ל))/); // משקל כתוב תמיד עדיף: "3 rashers (100g)"
   if (metric) return Number(metric[1]) * METRIC[metric[2] ?? metric[3]];
 
-  const range = text.match(/([\d.]+)(?:\s*(?:-|–|to)\s*([\d.]+))?/); // "2-3 tbs": לוקחים את הגבוה
+  // "¼ כוס לבצק, 2 כפות לטיגון": מחברים את החלקים. חלק נוסף נספר רק אם יש בו יחידת מידה
+  const [first, ...others] = text.split(/,|ועוד/).map(amountOf);
+  if (first === null) return null;
+  return others.reduce((sum, amount) => sum + (amount?.unit ? amount.number * amount.unit : 0), first.number * (first.unit ?? pieceGrams));
+}
+
+// "2-3 כפות" ← { number: 3, unit: 15 }. null אם אין מספר
+function amountOf(text) {
+  const range = text.match(/([\d.]+)(?:\s*(?:-|–|to)\s*([\d.]+))?/); // בטווח לוקחים את הגבוה
   if (!range) return null;
   const unit = GRAMS_PER_UNIT.find(([pattern]) => pattern.test(text));
-  return Number(range[2] ?? range[1]) * (unit ? unit[1] : pieceGrams);
+  return { number: Number(range[2] ?? range[1]), unit: unit?.[1] };
 }
 
 // כמה גרם יש במתכון ממצרכים של קבוצה אחת. כמות שלא כתובה נחשבת 50 גרם
@@ -147,8 +158,8 @@ function isHighProtein(meal) {
 }
 
 function isLowFat(meal) {
-  const isFried = /deep.?(fat|fry|fried)|cm of [a-z ]*oil|טיגון עמוק/i.test(meal.instructions);
-  const hasSkin = meal.ingredients.some((item) => /thigh|leg|wing|drumstick/i.test(item.name)); // עוף עם עור
+  const isFried = /deep.?(fat|fry|fried)|cm of [a-z ]*oil|(טיגון|שמן) עמוק/i.test(meal.instructions);
+  const hasSkin = meal.ingredients.some((item) => /thigh|leg|wing|drumstick/i.test(item.name) || toHebrew(item.name) === 'עוף עם עצם'); // עוף עם עור
   const allKnown = isWithout(meal, []); // מצרך לא מוכר יכול להיות שמן
   return meal.category !== 'Own' && allKnown && !isFried && !hasSkin && gramsOf(meal, 'fatty') <= 30; // שתי כפות לכל המתכון
 }

@@ -69,6 +69,7 @@ const WEB_RECIPES = [
   {
     id: 'web-israeli-salad',
     name: 'סלט ירקות ישראלי',
+    aliases: ['סלט קצוץ', 'סלט ישראלי'],
     english: 'Israeli Salad',
     emoji: '🥗',
     category: 'Vegan',
@@ -269,6 +270,7 @@ const WEB_RECIPES = [
   {
     id: 'web-tabbouleh',
     name: 'טאבולה',
+    aliases: ['טבולה'],
     english: 'Tabbouleh',
     emoji: '🌿',
     category: 'Vegan',
@@ -335,6 +337,7 @@ const WEB_RECIPES = [
   {
     id: 'web-chraime',
     name: 'חריימה',
+    aliases: ['דג מרוקאי'],
     english: 'Chraime Fish in Tomato Sauce',
     emoji: '🐟',
     category: 'Seafood',
@@ -385,6 +388,7 @@ const WEB_RECIPES = [
   {
     id: 'web-potato-latkes',
     name: 'לביבות תפוחי אדמה',
+    aliases: ['לאטקס', 'לטקעס'],
     english: 'Potato Latkes',
     emoji: '🥔',
     category: 'Vegetarian',
