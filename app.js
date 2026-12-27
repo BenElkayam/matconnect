@@ -194,7 +194,7 @@ function normalizeWebRecipe(recipe) {
 
 // שם המנה בלי רווחים, סימנים והמילה Recipe, כדי ש-"Egg-Drop Soup" ו-"Egg Drop Soup Recipe" ייחשבו אותה מנה
 function dishKey(name) {
-  return name.toLowerCase().replace(/\brecipe\b/g, '').replace(/[\s,.'’&()-]/g, '');
+  return name.toLowerCase().replace(/\brecipe\b/g, '').replace(/[\s,.!'’&()-]/g, '');
 }
 
 // מאחדת את שני המקורות לרשימה אחת. מנה שהופיעה כבר לא נכנסת שוב

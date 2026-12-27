@@ -48,7 +48,7 @@ const LONG_WORK = ['dough', 'knead', 'yeast', 'soak', 'marinat', 'overnight', 'f
   'deep fry', 'deep-fry', 'deep fried', 'deep pan', 'barbecue', 'see recipe', 'slow cook', 'pressure cook'];
 // שלבים שלוקחים זמן. אם שלב כזה מופיע בלי זמן לידו, הזמן האמיתי ארוך ממה שכתוב
 const SLOW_STEPS = ['bake', 'baking', 'roast', 'grill', 'broil', 'boil', 'simmer', 'steam', 'stew', 'braise', 'poach', 'cool', 'refrigerat', 'fridge',
-  'to rest', 'until tender', 'until soft', 'cook until', 'fry until', 'turn the', 'turn it', 'turn them', 'turn over', 'flip', 'instructions', 'directions'];
+  'chill ', 'to rest', 'until tender', 'until soft', 'cook until', 'fry until', 'reduce until', 'continue to cook', 'turn the', 'turn it', 'turn them', 'turn over', 'flip', 'instructions', 'directions'];
 const PREP_PER_FOOD = 1; // דקת הכנה לכל מצרך: לשטוף, לחתוך, למדוד
 
 // כמה דקות יש בכל יחידה
