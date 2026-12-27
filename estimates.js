@@ -43,28 +43,37 @@ const TIME_WORDS = [
   [/(\d+) (more|extra|additional)/g, '$1'], // "10 more minutes"
 ];
 
-// שלבים של המתנה ארוכה: הקפאה, קירור, השריה והתפחה
-const WAITING = /freez|chill|refrigerat|marinat|\brise\b|\bproof|doubled in size/;
+// עבודה ארוכה: בצק, השריה, הקפאה וכדומה. מתכון כזה הוא אף פעם לא מהיר
+const LONG_WORK = /dough|knead|yeast|soak|marinat|overnight|freez|\brise\b|\bproof|doubled in size|deep.?fr/;
+// בישול או המתנה שלוקחים זמן, גם כשלא כתוב כמה
+const SLOW_STEP = /\b(bak(e|ing)|roast|grill|broil|boil|simmer|steam|stew|braise|poach|reduce|chill|refrigerat|cool|rest|tender|slow)/;
+const PREP_PER_FOOD = 1; // דקת הכנה לכל מצרך: לשטוף, לחתוך, למדוד
 
 // כמה דקות יש בכל יחידה
 const MINUTES_PER_UNIT = [[/^(min|דק)/, 1], [/^(h|שע)/, 60], [/^day/, 1440], [/^week/, 10080]];
 
-// מחברת את כל הזמנים שכתובים בהוראות. Infinity = אין זמן בהוראות.
-// "Fry 5 minutes, then bake for 10 to 15 minutes" ← 5 + 15 = 20
+// מספר, אולי טווח ("10-15"), ואז יחידה. בטווח לוקחים את המספר הגבוה
+const TIME_PATTERN = /([\d.]+)(?:\s*(?:-|–|to|or)\s*([\d.]+))?[\s-]*(min(?:ute)?s?\b|hours?\b|hrs?\b|days?\b|weeks?\b|דק|שע)/g;
+
+// כמה דקות לוקח המתכון, בהערכה: הזמנים שכתובים בהוראות, ועוד דקה לכל מצרך. Infinity = לא ידוע.
+// "Fry 5 minutes, then cook for 10 to 15 minutes" עם 4 מצרכים ← 5 + 15 + 4 = 24
 function estimateMinutes(meal) {
   if (meal.minutes) return meal.minutes;
   const text = TIME_WORDS.reduce((result, [words, number]) => result.replace(words, number), toDecimals(meal.instructions));
-  // מספר, אולי טווח ("10-15"), ואז יחידה. בטווח לוקחים את המספר הגבוה
-  const pattern = /([\d.]+)(?:\s*(?:-|–|to|or)\s*([\d.]+))?[\s-]*(min(?:ute)?s?\b|hours?\b|hrs?\b|days?\b|weeks?\b|דק|שע)/g;
-  const found = [...text.matchAll(pattern)];
+  const found = [...text.matchAll(TIME_PATTERN)];
   if (found.length === 0) return Infinity;
-  const total = found.reduce((sum, [, from, to, unit]) => {
+  const cooking = found.reduce((sum, [, from, to, unit]) => {
     const [, minutes] = MINUTES_PER_UNIT.find(([name]) => name.test(unit));
     return sum + Number(to ?? from) * minutes;
   }, 0);
-  if (total < 5) return Infinity; // כנראה כתוב שם רק הזמן של שלב אחד
-  if (total <= 20 && WAITING.test(text)) return Infinity; // יש הקפאה או התפחה, וזמן ההמתנה לא כתוב
-  return total;
+  const total = cooking + meal.ingredients.length * PREP_PER_FOOD;
+  return total <= 20 && hasHiddenTime(text) ? Infinity : total;
+}
+
+// יש בהוראות שלב ארוך שלא כתוב כמה זמן הוא לוקח? אז אי אפשר להבטיח שהמתכון מהיר
+function hasHiddenTime(text) {
+  const steps = text.replace(/pre-?heat[^.\n]*/g, '').split(/\.\s|\n/);
+  return LONG_WORK.test(text) || steps.some((step) => SLOW_STEP.test(step) && step.search(TIME_PATTERN) === -1);
 }
 
 // הופכת שברים בטקסט למספרים: "1 1/2 Cups" ← "1.5 cups", "½" ← "0.5", "1,000" ← "1000"
