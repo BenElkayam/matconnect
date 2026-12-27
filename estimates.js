@@ -43,6 +43,9 @@ const TIME_WORDS = [
   [/(\d+) (more|extra|additional)/g, '$1'], // "10 more minutes"
 ];
 
+// שלבים של המתנה ארוכה: הקפאה, קירור, השריה והתפחה
+const WAITING = /freez|chill|refrigerat|marinat|\brise\b|\bproof|doubled in size/;
+
 // כמה דקות יש בכל יחידה
 const MINUTES_PER_UNIT = [[/^(min|דק)/, 1], [/^(h|שע)/, 60], [/^day/, 1440], [/^week/, 10080]];
 
@@ -59,7 +62,9 @@ function estimateMinutes(meal) {
     const [, minutes] = MINUTES_PER_UNIT.find(([name]) => name.test(unit));
     return sum + Number(to ?? from) * minutes;
   }, 0);
-  return total < 5 ? Infinity : total; // פחות מ-5 דקות: כנראה כתוב שם רק הזמן של שלב אחד
+  if (total < 5) return Infinity; // כנראה כתוב שם רק הזמן של שלב אחד
+  if (total <= 20 && WAITING.test(text)) return Infinity; // יש הקפאה או התפחה, וזמן ההמתנה לא כתוב
+  return total;
 }
 
 // הופכת שברים בטקסט למספרים: "1 1/2 Cups" ← "1.5 cups", "½" ← "0.5", "1,000" ← "1000"
