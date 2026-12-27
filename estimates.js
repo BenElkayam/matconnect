@@ -35,12 +35,12 @@ const LABELS = [
   { id: 'keto', text: 'קטוגני', test: (meal) => isWithout(meal, ['sugar', 'starch', 'otherCarbs']) },
   { id: 'protein', text: 'עשיר בחלבון', test: isHighProtein, main: true },
   { id: 'low-fat', text: 'מעט שומן', test: isLowFat },
-  { id: 'light', text: 'קל יחסית', test: isLight },
+  { id: 'light', text: 'ארוחה קלה', test: isLight },
 ];
 
 // ---------- רמת קושי ----------
 function mentions(meal, pattern) {
-  return pattern.test(meal.instructions.toLowerCase());
+  return pattern.test(String(meal.instructions ?? '').toLowerCase()); // במתכון שמור ישן אולי אין הוראות
 }
 
 // כמה מצרכים צריך להכין. שמן, מלח ותבלינים בסיסיים לא נספרים
@@ -50,7 +50,7 @@ function countFoods(meal) {
 
 // כל משפט בהוראות הוא שלב
 function countSteps(meal) {
-  return meal.instructions.split(/[.!]\s|\n/).filter((step) => step.trim().length > 12).length;
+  return String(meal.instructions ?? '').split(/[.!]\s|\n/).filter((step) => step.trim().length > 12).length;
 }
 
 function hardPoints(meal) {

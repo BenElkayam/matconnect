@@ -390,6 +390,20 @@ summary {
   background: var(--herb-dark);
 }
 
+#show-more {
+  display: block;
+  min-height: 52px;
+  margin: 28px auto 0;
+  padding: 12px 28px;
+  border-color: var(--herb);
+  color: var(--herb-dark);
+  font-weight: 700;
+}
+
+#show-more[hidden] {
+  display: none;
+}
+
 /* ---------- השאלות ---------- */
 .questions {
   display: flex;
