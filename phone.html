@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>phone</title><style>body{margin:0;display:flex;gap:14px;background:#999}iframe{width:390px;height:840px;border:0}</style>
+<iframe></iframe><iframe></iframe><iframe></iframe><iframe></iframe><script>
+localStorage.setItem('matconnect:ingredients',JSON.stringify(['ביצים','עגבניות','בצל','שום'].map(name=>({name,urgent:false}))));localStorage.setItem('matconnect:pantry','["אורז","פסטה","קמח"]');localStorage.removeItem('matconnect:rescued');localStorage.removeItem('matconnect:labels');
+const f=[...document.querySelectorAll('iframe')];f.forEach(x=>x.src='index.html');
+setTimeout(()=>{const go=(i,sel,fn)=>{const w=f[i].contentWindow;fn?.(w.document);setTimeout(()=>w.scrollTo(0,w.document.querySelector(sel).getBoundingClientRect().top+w.scrollY-10),600)};
+go(1,'.dish');go(2,'#group-now');go(3,'.dish',d=>{d.querySelector('#dish-input').value='קובה';d.querySelector('#dish-form').requestSubmit()})},9000)
+</script></html>
