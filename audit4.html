@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit4</title><iframe id="f" src="index.html" style="height:10px"></iframe><pre id="out" style="white-space:pre-wrap">working</pre><script>
+document.querySelector('#f').onload=async()=>{const w=document.querySelector('#f').contentWindow;const o=[];
+const L=w.eval('LETTERS');const M=(await Promise.all(L.map(l=>w.fetchMeals(l)))).flat().map(w.normalizeMeal);
+const P=w.eval('PROTEIN_FOODS'),F=w.eval('FATTY_FOODS'),S=w.eval('SUGAR_AND_STARCH');const D=w.eval('DICTIONARY');
+const all=[...P,...F,...S];o.push('bad list names: '+all.filter(n=>!D.has(n)||D.get(n).names[0]!==n).join(', '));
+o.push('untranslated: '+[...new Set(M.flatMap(m=>m.ingredients.map(i=>i.name)).filter(n=>!D.has(n.toLowerCase())))].join('; '));
+const c={};M.forEach(m=>{const t=w.timeText(m);c[t]=(c[t]||0)+1;});o.push(M.length+' TIME '+JSON.stringify(c));
+o.push('protein '+M.filter(w.isHighProtein).length+' lowfat '+M.filter(w.isLowFat).length+' light '+M.filter(w.isLight).length);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const pick=(a,n)=>a.map(x=>[rnd(),x]).sort((x,y)=>x[0]-y[0]).slice(0,n).map(x=>x[1]);
+const ing=m=>m.ingredients.map(i=>i.name+' ['+(i.measure||'').trim()+']').join(', ');
+for(const [t,fn] of [['PROTEIN',w.isHighProtein],['LOWFAT',w.isLowFat],['LIGHT',w.isLight]]){o.push('--- '+t);pick(M.filter(fn),20).forEach((m,i)=>o.push((i+1)+'. '+m.name+' ('+m.category+'): '+ing(m)));}
+o.push('--- TIME');pick(M.filter(m=>w.estimateMinutes(m)!==Infinity),30).forEach((m,i)=>o.push((i+1)+'. '+m.name+' => '+w.estimateMinutes(m)+' :: '+(m.instructions.replace(/\s+/g,' ').match(/.{0,70}(\d|hour|overnight|½).{0,12}(min|hour|hr|night).{0,60}/gi)||[]).join(' | ')+' ## len '+m.instructions.length));
+document.querySelector('#out').textContent='DONE '+o.join('\n');};
+</script></html>

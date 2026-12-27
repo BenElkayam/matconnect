@@ -243,9 +243,12 @@ function estimateMinutes(meal) {
   const text = (meal.instructions ?? '')
     .replace(/half an hour/gi, '30 minutes')
     .replace(/\b(an|one) hour/gi, '1 hour')
-    .replace(/overnight/gi, '8 hours');
+    .replace(/(a few|several) hours/gi, '3 hours')
+    .replace(/overnight/gi, '8 hours')
+    .replace(/(\d+) ?(1\/2|½)/g, '$1.5') // "1 1/2 hours" הופך ל-"1.5 hours"
+    .replace(/(1\/2|½)/g, '0.5');
   // "20 minutes", "1-2 hrs", "10 to 15 mins". בטווח לוקחים את המספר הגבוה
-  const times = [...text.matchAll(/(\d+)(?:\s*(?:-|–|to|or)\s*(\d+))?\s*(min|hour|hr)/gi)];
+  const times = [...text.matchAll(/([\d.]+)(?:\s*(?:-|–|to|or)\s*([\d.]+))?\s*(min|hour|hr)/gi)];
   if (times.length === 0) return Infinity;
   return times.reduce((sum, [, from, to, unit]) => {
     return sum + Number(to ?? from) * (unit.toLowerCase() === 'min' ? 1 : 60);
@@ -261,24 +264,30 @@ function timeText(meal) {
   return 'יותר משעתיים';
 }
 
-// כמה גרם בערך יש בכמות: "500g" ← 500, "2 tbs" ← 30, "1/2 cup" ← 100. null אם אין מספר
-function toGrams(measure) {
+// כמה גרם בערך יש בכמות: "500g" ← 500, "2 tbs" ← 30, "1/2 cup" ← 100. null אם אין מספר.
+// pieceGrams = כמה שוקלת חתיכה אחת, כשכתוב רק "2"
+function toGrams(measure, pieceGrams = 100) {
   const text = String(measure ?? '').toLowerCase()
     .replace('½', ' 1/2').replace('¼', ' 1/4').replace('¾', ' 3/4');
-  const numbers = text.match(/^\s*(\d+\s+)?(\d+)\/(\d+)|[\d.]+/); // "1 1/2" או "1/2" או "500"
-  if (!numbers) return null;
-  const amount = numbers[3]
-    ? Number(numbers[1] ?? 0) + Number(numbers[2]) / Number(numbers[3])
-    : Number(numbers[0]);
+  const metric = text.match(/([\d.]+)\s*(kg|g|gr|grams?|ml)\b/); // משקל כתוב תמיד עדיף: "3 rashers (100g)"
+  if (metric) return Number(metric[1]) * (metric[2] === 'kg' ? 1000 : 1);
+
+  const fraction = text.match(/(\d+\s+)?(\d+)\/(\d+)/); // "1 1/2" או "1/2"
+  const whole = text.match(/[\d.]+/);
+  if (!whole) return null;
+  const amount = fraction ? Number(fraction[1] ?? 0) + fraction[2] / fraction[3] : Number(whole[0]);
   const unit = GRAMS_PER_UNIT.find(([pattern]) => pattern.test(text));
-  return amount * (unit ? unit[1] : 100); // בלי יחידה: "2" זה שתי חתיכות של 100 גרם בערך
+  return amount * (unit ? unit[1] : pieceGrams);
 }
 
 // כמה גרם יש במתכון ממצרכים של רשימה אחת. כמות שלא כתובה נחשבת 50 גרם
 function gramsFrom(meal, names) {
   return meal.ingredients
     .filter((item) => names.includes(toHebrew(item.name)))
-    .reduce((sum, item) => sum + (toGrams(item.measure) ?? 50), 0);
+    .reduce((sum, item) => {
+      const pieceGrams = toHebrew(item.name) === 'ביצים' ? 50 : 100;
+      return sum + (toGrams(item.measure, pieceGrams) ?? 50);
+    }, 0);
 }
 
 function isHighProtein(meal) {
@@ -286,8 +295,9 @@ function isHighProtein(meal) {
 }
 
 function isLowFat(meal) {
-  const isFried = /deep.?fry|deep.?fried/i.test(meal.instructions ?? '');
-  return !isFried && gramsFrom(meal, FATTY_FOODS) <= 45; // שלוש כפות לכל המתכון
+  const isFried = /deep.?(fat|fry|fried)/i.test(meal.instructions ?? '');
+  const hasFattyCut = meal.ingredients.some((item) => /thigh|leg|wing|drumstick/i.test(item.name)); // עוף עם עור
+  return !isFried && !hasFattyCut && gramsFrom(meal, FATTY_FOODS) <= 45; // שלוש כפות לכל המתכון
 }
 
 function isLight(meal) {
@@ -326,7 +336,7 @@ function findSuggestion(list) {
   const oneMissing = mostMissing(list.filter((meal) => missingNames(meal).length === 1));
   if (oneMissing) {
     const target = oneMissing.count === 1 ? 'לעוד מתכון אחד' : `לעוד ${oneMissing.count} מתכונים`;
-    return { name: oneMissing.name, title: `חסר לכם רק אחד: ${oneMissing.name}`, text: `איתו יהיה לכם הכול ${target}.` };
+    return { name: oneMissing.name, title: `חסר לכם רק אחד: ${oneMissing.name}`, text: `אם תוסיפו, יהיה לכם הכול ${target}.` };
   }
   const common = mostMissing(list);
   if (!common || common.count === 1) return null;
