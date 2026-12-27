@@ -27,7 +27,7 @@ const FOODS = [
   { names: ['תפוחי אדמה', 'תפוח אדמה', 'תפוד', 'תפודים'], api: ['Potatoes', 'Small Potatoes', 'Floury Potatoes'] },
   { names: ['גזר', 'גזרים'], api: ['Carrots'] },
   { names: ['מלפפונים', 'מלפפון'], api: ['Cucumber'] },
-  { names: ['פלפל אדום', 'גמבה'], api: ['Red Pepper'] },
+  { names: ['פלפל אדום', 'פלפל', 'גמבה'], api: ['Red Pepper'] },
   { names: ['פלפל ירוק'], api: ['Green Pepper'] },
   { names: ['פלפל צהוב'], api: ['Yellow Pepper'] },
   { names: ['פלפל חריף', 'צילי'], api: ['Red Chilli', 'Green Chilli', 'Chilli'] },
@@ -39,6 +39,7 @@ const FOODS = [
   { names: ['כרוב'], api: ['Cabbage'] },
   { names: ['חסה'], api: ['Lettuce'] },
   { names: ['סלרי'], api: ['Celery'] },
+  { names: ['שומר'], api: ['Fennel', 'Fennel Bulb'] },
   { names: ['תירס'], api: ['Sweetcorn'] },
   { names: ['אפונה'], api: ['Peas', 'Frozen Peas'] },
   { names: ['שעועית ירוקה'], api: ['Green Beans'] },
@@ -70,10 +71,11 @@ const FOODS = [
   // יבשים, קטניות ושימורים
   { names: ['אורז'], api: ['Rice', 'Basmati Rice', 'Jasmine Rice'] },
   { names: ['פסטה', 'ספגטי', 'פנה'], api: ['Spaghetti', 'Penne Rigate', 'Macaroni', 'Farfalle', 'Rigatoni'] },
-  { names: ['קמח'], api: ['Flour', 'Plain Flour', 'White Flour', 'Self-raising Flour'] },
+  { names: ['קמח'], api: ['Flour', 'Plain Flour', 'All purpose flour', 'White Flour', 'Self-raising Flour'] },
   { names: ['לחם'], api: ['Bread', 'Crusty Bread', 'Wholegrain Bread'] },
   { names: ['פירורי לחם'], api: ['Breadcrumbs'] },
   { names: ['טורטיות', 'טורטייה', 'טורטיה'], api: ['Tortillas', 'Flour Tortilla', 'Corn Tortillas'] },
+  { names: ['דפי לזניה'], api: ['Lasagne Sheets'] },
   { names: ['קוסקוס'], api: ['Couscous'] },
   { names: ['עדשים'], api: ['Lentils', 'Brown Lentils', 'French Lentils'] },
   { names: ['חומוס', 'גרגירי חומוס'], api: ['Chickpeas'] },
@@ -112,16 +114,26 @@ const FOODS = [
   { names: ['בזיליקום'], api: ['Basil', 'Basil Leaves', 'Fresh Basil'] },
   { names: ['שמיר'], api: ['Dill'] },
   { names: ['נענע'], api: ['Mint'] },
-  { names: ['פפריקה'], api: ['Paprika', 'Smoked Paprika'] },
+  { names: ['פפריקה'], api: ['Paprika', 'Smoked Paprika', 'Smoky Paprika'] },
   { names: ['כמון'], api: ['Cumin', 'Ground Cumin', 'Cumin Seeds'] },
   { names: ['כורכום'], api: ['Turmeric', 'Turmeric Powder'] },
   { names: ['קינמון'], api: ['Cinnamon', 'Cinnamon Stick'] },
   { names: ['אורגנו'], api: ['Oregano', 'Dried Oregano'] },
   { names: ['טימין', 'קורנית'], api: ['Thyme', 'Fresh Thyme'] },
+  { names: ['רוזמרין'], api: ['Rosemary'] },
+  { names: ['עלי דפנה', 'עלה דפנה'], api: ['Bay Leaves', 'Bay Leaf'] },
+  { names: ['אבקת צילי'], api: ['Chili Powder', 'Chilli Powder'] },
+  { names: ['אגוז מוסקט'], api: ['Nutmeg'] },
+  { names: ['ציפורן'], api: ['Cloves', 'Clove'] },
+  { names: ['יין לבן'], api: ['White Wine', 'Dry White Wine'] },
+  { names: ['יין אדום'], api: ['Red Wine'] },
+  { names: ['מלח'], api: ['Salt', 'Sea Salt', 'Kosher Salt'] },
+  { names: ['פלפל שחור'], api: ['Black Pepper', 'Pepper'] },
+  { names: ['מים'], api: ['Water', 'Cold Water'] },
 ];
 
 // מצרכים שיש בכל בית, ולכן לא נספור אותם כחסרים
-const BASICS = ['Water', 'Cold Water', 'Salt', 'Sea Salt', 'Kosher Salt', 'Pepper', 'Black Pepper', 'מים', 'מלח', 'פלפל'];
+const BASICS = ['Water', 'Cold Water', 'Salt', 'Sea Salt', 'Kosher Salt', 'Pepper', 'Black Pepper', 'מים', 'מלח', 'פלפל שחור'];
 
 // תרגום של סוגי המנות ב-TheMealDB
 const CATEGORY_NAMES = {

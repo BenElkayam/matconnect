@@ -5,10 +5,10 @@ const FAVORITES_KEY = 'matconnect:favorites';
 const OWN_KEY = 'matconnect:own-meals';
 
 // ---------- state: כל מה שמשתנה באפליקציה ----------
-let fridge = loadList(FRIDGE_KEY); // המצרכים שיש בבית: [{ name, api }]
+let fridge = loadList(FRIDGE_KEY, isFood); // המצרכים שיש בבית: [{ name, api }]
 let meals = []; // המתכונים שהגיעו מהשרת
-let ownMeals = loadList(OWN_KEY); // מתכונים שהמשתמש הוסיף
-let favorites = loadList(FAVORITES_KEY); // המתכונים המועדפים
+let ownMeals = loadList(OWN_KEY, isMeal); // מתכונים שהמשתמש הוסיף
+let favorites = loadList(FAVORITES_KEY, isMeal); // המתכונים המועדפים
 let foundCount = 0; // כמה מתכונים נמצאו בסך הכול
 let loading = false;
 let error = '';
@@ -38,12 +38,27 @@ const ownImage = document.querySelector('#own-image');
 const ownMessageEl = document.querySelector('#own-message');
 
 // ---------- שמירה בדפדפן ----------
-function loadList(key) {
+// קוראת רשימה מהדפדפן. פריט שלא נראה תקין לא נכנס, כדי שמידע פגום לא יפיל את הדף
+function loadList(key, isValid) {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? [];
+    const saved = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(saved) ? saved.filter(isValid) : [];
   } catch {
     return [];
   }
+}
+
+function isText(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function isFood(item) {
+  return isText(item?.name) && Array.isArray(item.api) && item.api.every(isText);
+}
+
+function isMeal(item) {
+  return isText(item?.id) && isText(item.name)
+    && Array.isArray(item.ingredients) && item.ingredients.every((food) => isText(food?.name));
 }
 
 function saveList(key, list) {
@@ -85,12 +100,13 @@ function splitWords(text) {
 // ---------- שרת ----------
 // כל הפניות לשרת עוברות כאן
 async function fetchMeals(path) {
-  const res = await fetch(`${API}/${path}`);
+  // אם אין תשובה אחרי 15 שניות, fetch נכשלת ועוברים ל-catch
+  const res = await fetch(`${API}/${path}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) {
     throw new Error(`השרת החזיר שגיאה ${res.status}`);
   }
   const data = await res.json();
-  return data.meals ?? []; // כשאין תוצאות ה-API מחזיר null
+  return Array.isArray(data.meals) ? data.meals : []; // כשאין תוצאות ה-API מחזיר null
 }
 
 // כל ה-id של המתכונים שיש בהם המצרך, בלי כפילויות
@@ -108,7 +124,7 @@ function normalizeMeal(meal) {
   const numbers = Array.from({ length: 20 }, (_, i) => i + 1); // 1 עד 20
   const ingredients = numbers
     .map((n) => ({ name: meal[`strIngredient${n}`], measure: meal[`strMeasure${n}`] }))
-    .filter((item) => item.name && item.name.trim() !== '');
+    .filter((item) => isText(item.name));
 
   return {
     id: meal.idMeal,
@@ -148,7 +164,7 @@ async function loadMeals() {
     );
 
     if (searched !== fridge) return; // המקרר השתנה בינתיים, וחיפוש חדש כבר רץ
-    meals = details.flat().map(normalizeMeal);
+    meals = details.flat().map(normalizeMeal).filter(isMeal);
     foundCount = ids.length;
   } catch (err) {
     if (searched !== fridge) return;
@@ -168,6 +184,7 @@ function missingItems(meal) {
 }
 
 function matchPercent(meal) {
+  if (meal.ingredients.length === 0) return 0; // אי אפשר לחלק באפס
   const have = meal.ingredients.length - missingItems(meal).length;
   return Math.round((have / meal.ingredients.length) * 100);
 }
@@ -353,7 +370,7 @@ function createCard(meal) {
 
   const missingText = missing.length === 0
     ? 'יש לכם הכול, אפשר להתחיל לבשל!'
-    : `חסר: ${missing.map((item) => toHebrew(item.name)).join(', ')}`;
+    : `חסר: ${[...new Set(missing.map((item) => toHebrew(item.name)))].join(', ')}`; // Set מוריד כפילויות
 
   const actions = makeElement('div', 'card-actions');
   const isOpen = openMealId === meal.id;
