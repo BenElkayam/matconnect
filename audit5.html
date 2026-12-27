@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="foods.js" defer></script>
   <script src="recipes.js" defer></script>
+  <script src="estimates.js" defer></script>
   <script src="app.js" defer></script><script src="audit5.js" defer></script>
 </head>
 <body>
@@ -29,13 +30,13 @@
     <div class="wrap hero-row">
       <section class="fridge" aria-labelledby="fridge-title">
         <h2 id="fridge-title" tabindex="-1">מה יש במקרר?</h2>
-        <p>לוחצים על מה שיש בבית, והמתכונים מתעדכנים מיד.</p>
+        <p>לוחצים על מה שיש, והמתכונים מתעדכנים מיד.</p>
         <div id="shelves"></div>
         <button id="more-foods" class="link-button" type="button" aria-controls="shelves"></button>
 
         <!-- המגירה: מצרך שלא מופיע על המדפים -->
         <form id="search-form">
-          <label for="search-input">לא מצאתם על המדף? כתבו מצרך, או כמה עם פסיק</label>
+          <label for="search-input">יש עוד משהו? כתבו מצרך, או כמה עם פסיק</label>
           <div class="search-row">
             <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200">
             <button type="submit">הוספה</button>
@@ -43,6 +44,7 @@
           <datalist id="food-names"></datalist>
         </form>
         <p id="notice" role="alert"></p>
+        <div id="similar" class="filter-row"></div>
 
         <div id="fridge-help">
           <details>
@@ -75,7 +77,7 @@
   <main class="wrap">
     <section class="questions" aria-label="סינון">
       <div class="question" role="group" aria-labelledby="time-title">
-        <h2 id="time-title">כמה זמן יש לכם?</h2>
+        <h2 id="time-title" tabindex="-1">כמה זמן יש לכם?</h2>
         <div id="time-filters" class="filter-row"></div>
       </div>
 
@@ -100,8 +102,8 @@
             <li>זמן: במתכונים בעברית הזמן לקוח מהמקור. בשאר זה סכום הזמנים שכתובים בהוראות, בלי חיתוך והכנות.</li>
             <li>כשר לפי המצרכים: בלי חזיר, פירות ים וג'לטין, ובלי בשר וחלב יחד. בלי בדיקה של תעודת כשרות.</li>
             <li>צמחוני, טבעוני, בלי חלב, בלי גלוטן: אין במתכון אף מצרך מהקבוצות האלה. זה לא תחליף לבדיקת אלרגנים על האריזה.</li>
-            <li>קטוגני: בלי סוכר, קמח, דגנים, קטניות, תפוחי אדמה ופירות מתוקים.</li>
-            <li>עשיר בחלבון: לפחות 400 גרם בשר, דג, קטניות, טופו או ביצים בכל המתכון.</li>
+            <li>קטוגני: בלי סוכר, קמח, דגנים, קטניות, ירקות עמילניים, גזר ופירות מתוקים.</li>
+            <li>עשיר בחלבון: לפחות 400 גרם בשר, דג, טופו או ביצים בכל המתכון.</li>
             <li>מעט שומן: עד 2 כפות שמן, חמאה או מצרך שמן אחר בכל המתכון, בלי טיגון עמוק ובלי עוף עם עור.</li>
             <li>קל יחסית: מעט שומן, ועד 250 גרם סוכר, קמח, אורז או פחמימה אחרת.</li>
           </ul>
@@ -130,7 +132,7 @@
   <section class="own" aria-labelledby="own-title">
     <div class="wrap own-row">
       <div class="own-intro">
-        <h2 id="own-title">יש לכם מתכון משלכם?</h2>
+        <h2 id="own-title" tabindex="-1">יש לכם מתכון משלכם?</h2>
         <p>הוסיפו אותו עם תמונה, והוא יופיע לצד המתכונים מהרשת ויקבל אחוז התאמה למקרר.</p>
       </div>
       <form id="own-form">

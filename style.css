@@ -196,6 +196,7 @@ h1 {
   border-radius: 20px 20px 0 0;
   background: none;
   color: var(--ink);
+  overflow: hidden; /* שם ארוך לא יוצא מהמדף */
   font-size: 0.95rem;
   line-height: 1.2;
 }
@@ -256,6 +257,10 @@ h1 {
   margin-top: 12px;
   color: var(--tomato-dark);
   font-weight: 500;
+}
+
+#similar:not(:empty) {
+  margin-top: 10px;
 }
 
 #fridge-help {
