@@ -19,9 +19,9 @@ const HARD_SIGNS = [
   { points: 1, text: 'שני דברים במקביל', test: (meal) => mentions(meal, /meanwhile|for the (sauce|filling|topping|dressing|marinade)|בינתיים|מחבת נפרדת/) },
   { points: 1, text: 'עיצוב ביד או ציפוי', test: (meal) => mentions(meal, /patties|into balls|meatballs|skewer|breadcrumbs|dredge|קציצות|כדורים|לביבות|מצפים|ציפוי/) },
   { points: 2, text: 'בצק', test: (meal) => mentions(meal, /dough|knead|yeast|pastry|בצק|שמרים/) },
-  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את)|מילוי/) },
+  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את הפלפלים)|מילוי/) },
   { points: 2, text: 'טיגון בשמן עמוק', test: (meal) => mentions(meal, /deep.?(fat|fry|fried|pan)|(inch(es)?|cm) of [a-z ]*oil|oil reaches|טיגון עמוק/) },
-  { points: 3, text: 'שלב עדין, כמו קצף ביצים, קרמל או ג\'לטין', test: (meal) => mentions(meal, /egg whites|peaks|caramel(?!i)|curdl|gelatin|קצף|ג'לטין/) },
+  { points: 3, text: 'שלב עדין, כמו קצף ביצים, קרמל או ג\'לטין', test: (meal) => mentions(meal, /egg whites|peaks|caramel(?!i)|curdl|gelatin|חלבונים|ג'לטין/) },
 ];
 
 // "מה מתאים לכם?" הראשונים (main) מוצגים תמיד, והשאר מתחת ל"עוד".
