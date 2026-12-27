@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit</title>
+<script src="foods.js"></script>
+<pre id="out">working</pre>
+<script>
+const API='https://www.themealdb.com/api/json/v1/1/';
+const known=new Set(FOODS.flatMap(f=>f.api).map(n=>n.toLowerCase()));
+(async()=>{
+  const out=document.querySelector('#out');
+  const seen={}, count={};
+  for(const l of 'abcdefghijklmnopqrstuvwxyz'){
+    try{
+      const d=await (await fetch(API+'search.php?f='+l)).json();
+      (d.meals||[]).forEach(m=>{seen[m.idMeal]=m});
+    }catch(e){out.textContent+=' err '+l}
+  }
+  const meals=Object.values(seen); let total=0, he=0;
+  meals.forEach(m=>{for(let i=1;i<=20;i++){const n=(m['strIngredient'+i]||'').trim(); if(!n)continue; total++; const k=n.toLowerCase(); if(known.has(k))he++; count[k]=count[k]||[n,0]; count[k][1]++;}});
+  const all=Object.entries(count), miss=all.filter(([k])=>!known.has(k)).sort((a,b)=>b[1][1]-a[1][1]);
+  out.textContent=`DONE meals ${meals.length} | rows ${total}, hebrew ${he} | names ${all.length}, missing ${miss.length}\n`+miss.map(([k,[n,c]])=>n+(c>1?'='+c:'')).join('; ');
+  out.style.whiteSpace='pre-wrap';
+})();
+</script></html>
