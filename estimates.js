@@ -55,10 +55,11 @@ function estimateMinutes(meal) {
   const pattern = /([\d.]+)(?:\s*(?:-|–|to|or)\s*([\d.]+))?[\s-]*(min(?:ute)?s?\b|hours?\b|hrs?\b|days?\b|weeks?\b|דק|שע)/g;
   const found = [...text.matchAll(pattern)];
   if (found.length === 0) return Infinity;
-  return found.reduce((sum, [, from, to, unit]) => {
+  const total = found.reduce((sum, [, from, to, unit]) => {
     const [, minutes] = MINUTES_PER_UNIT.find(([name]) => name.test(unit));
     return sum + Number(to ?? from) * minutes;
   }, 0);
+  return total < 5 ? Infinity : total; // פחות מ-5 דקות: כנראה כתוב שם רק הזמן של שלב אחד
 }
 
 // הופכת שברים בטקסט למספרים: "1 1/2 Cups" ← "1.5 cups", "½" ← "0.5", "1,000" ← "1000"
@@ -73,10 +74,10 @@ function timeText(meal) {
   const minutes = estimateMinutes(meal);
   if (meal.minutes) return `${minutes} דק'`; // זמן מדויק מהמקור
   if (minutes === Infinity) return 'זמן לא ידוע';
-  if (minutes <= 10) return "בערך עד 10 דק'";
-  if (minutes <= 20) return "בערך עד 20 דק'";
-  if (minutes <= 60) return 'בערך עד שעה';
-  return 'יותר משעה';
+  if (minutes <= 10) return "בישול: עד 10 דק' בערך";
+  if (minutes <= 20) return "בישול: עד 20 דק' בערך";
+  if (minutes <= 60) return 'בישול: עד שעה בערך';
+  return 'בישול: יותר משעה';
 }
 
 // ---------- כמויות ותזונה ----------
