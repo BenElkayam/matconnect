@@ -108,6 +108,7 @@ function toDecimals(text) {
 
 // זמן מדויק אם הוא כתוב במקור. אחרת רק מזהירים כשברור שזה ארוך, כי קל לא תמיד אומר מהיר
 function timeText(meal) {
+  if (meal.minutes > 119) return `כ-${Math.round(meal.minutes / 60)} שעות`;
   if (meal.minutes) return `${meal.minutes} דק'`;
   const isLong = writtenMinutes(meal) > 60 || mentions(meal, /yeast|slow cooker|doubled|until (firm|frozen)/);
   return isLong ? 'לוקח יותר משעה' : '';

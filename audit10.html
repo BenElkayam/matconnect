@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit10</title><pre id="o">...</pre>
+<iframe id="a" src="https://raw.githack.com/BenElkayam/matconnect/e94e524a566d78d0627248c526d3dcfa984c6e3e/index.html"></iframe><iframe id="b" src="index.html"></iframe><script>
+const F={'eggs+tomato+onion+garlic':'ביצים,עגבניות,בצל,שום','student':'ביצים,פסטה,טונה,גבינה צהובה,לחם','family':'ביצים,חלב,גבינה צהובה,עגבניות,מלפפונים,בצל,שום,תפוחי אדמה,גזר,לימון,עוף,חמאה','vegetarian':'ביצים,עגבניות,מלפפונים,קישואים,בצל,שום,לימון,יוגורט,פטה','friday chicken':'עוף,תפוחי אדמה,בצל,גזר,שום,אורז,פטרוזיליה','ground meat':'בשר טחון,בצל,שום,עגבניות,רסק עגבניות,פסטה'};
+const P='אורז,פסטה,קמח,סוכר,רסק עגבניות,טונה,קוביות מרק,קטשופ,מיונז,חומץ,פירורי לחם,אבקת אפייה'.split(',');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+onload=async()=>{const A=a.contentWindow,B=b.contentWindow;for(const w of[A,B]){w.eval("fridge=[{name:'ביצים',urgent:false}];loadRecipes()");while(!w.eval('loaded'))await sleep(300)}
+const q=(w,f,p)=>{w.eval('fridge='+JSON.stringify(f.map(name=>({name,urgent:false}))));if(p)w.eval('pantry='+JSON.stringify(p));w.eval("level='all'");return JSON.parse(w.eval("JSON.stringify((()=>{const l=sortByMatch(allMeals());const m=l.map(x=>missingNames(x).length);return{now:m.filter(x=>x===0).length,near:m.filter(x=>x>0&&x<3).length,n:l.filter((x,i)=>m[i]===0).slice(0,14).map(x=>x.name),e:l.filter((x,i)=>m[i]===0&&findLevel(x).id==='easy').length}})())"))};
+const o=['total old '+A.eval('recipes.length')+' new '+B.eval('recipes.length')+' err '+A.eval('error')+B.eval('error')];
+for(const[k,v]of Object.entries(F)){const f=v.split(',');const x=q(A,f),y=q(B,f,[]),z=q(B,f,P);o.push(k+' | old '+x.now+'/'+x.near+' | new '+y.now+'/'+y.near+' | new+pantry '+z.now+'/'+z.near+' easy '+z.e+'\n   new: '+y.n.join(', ')+'\n   pantry: '+z.n.join(', '))}
+o.push('empty fridge+pantry '+q(B,[],P).now+' '+q(B,[],P).n.join(', '));
+document.getElementById('o').textContent='AUDITDONE '+o.join('\n')}
+</script></html>

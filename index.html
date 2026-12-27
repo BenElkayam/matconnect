@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="foods.js" defer></script>
   <script src="recipes.js" defer></script>
+  <script src="israeli.js" defer></script>
   <script src="estimates.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -46,10 +47,17 @@
         <p id="notice" role="alert"></p>
         <div id="similar" class="filter-row"></div>
 
+        <details>
+          <summary id="pantry-title"></summary>
+          <p>סמנו פעם אחת מה שמור אצלכם בארון. זה נשמר, ונספר יחד עם המקרר.</p>
+          <div id="pantry-list" class="filter-row"></div>
+          <button id="pantry-all" class="link-button" type="button"></button>
+        </details>
+
         <div id="fridge-help">
           <details>
             <summary>משהו עומד להתקלקל?</summary>
-            <p>סמנו אותו, והמתכונים שמצילים אותו יעלו לראש.</p>
+            <p>סמנו אותו, והמתכונים שמצילים אותו יופיעו ראשונים בכל קבוצה.</p>
             <div id="urgent-list" class="filter-row"></div>
           </details>
           <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
@@ -75,6 +83,19 @@
   </div>
 
   <main class="wrap">
+    <section class="dish" aria-labelledby="dish-title">
+      <h2 id="dish-title" tabindex="-1">מחפשים מנה מסוימת?</h2>
+      <form id="dish-form">
+        <label for="dish-input">שם המנה, למשל קובה או סופריטו</label>
+        <div class="search-row">
+          <input id="dish-input" type="text" list="dish-names" autocomplete="off" maxlength="60">
+          <button type="submit">חיפוש</button>
+        </div>
+        <datalist id="dish-names"></datalist>
+      </form>
+      <button id="clear-dish" class="link-button" type="button">חזרה למתכונים לפי המקרר</button>
+    </section>
+
     <section class="questions" aria-label="סינון">
       <div class="question" role="group" aria-labelledby="level-title">
         <h2 id="level-title" tabindex="-1">כמה להשקיע?</h2>
@@ -99,6 +120,7 @@
           </div>
           <h3>איך זה מחושב?</h3>
           <ul class="rules">
+            <li>מה חסר: מצרך שמופיע במתכון ולא במקרר, לא במזווה ולא ברשימת הבסיס שבתחתית הדף. מצרך דומה נחשב, למשל בצל במקום שאלוט, וכתוב לידו מה יש לכם. מצרך להגשה או לקישוט לא נספר.</li>
             <li>רמת קושי: סופרים נקודות. נקודה על הרבה מצרכים, הרבה שלבים, טיגון, בישול, תנור, עיצוב ביד או שני דברים במקביל. שתיים על בצק, מילוי או טיגון בשמן עמוק, ושלוש על שלב עדין כמו קצף ביצים. עד 2 נקודות זה קל, 3 או 4 זה בינוני, ומעל זה מושקע.</li>
             <li>זמן: מוצג רק כשהוא כתוב במקור. "לוקח יותר משעה" מופיע כשההוראות כוללות המתנה או בישול ארוך, גם במתכון קל.</li>
             <li>כשר לפי המצרכים: בלי חזיר, פירות ים וג'לטין, ובלי בשר וחלב יחד. בלי בדיקה של תעודת כשרות.</li>
@@ -127,7 +149,6 @@
         <button id="suggestion-button" type="button"></button>
       </div>
       <div id="results"></div>
-      <button id="show-more" type="button">להציג עוד מתכונים</button>
     </section>
   </main>
 
