@@ -28,7 +28,7 @@ const LABELS = [
 
 // ביטויים של זמן, ואיך כותבים אותם במספרים. הסדר חשוב: קודם מספרים במילים
 const TIME_WORDS = [
-  [/\bone\b/g, '1'], [/\btwo\b/g, '2'], [/\bthree\b|\ba few\b|\bseveral\b/g, '3'], [/\bfour\b/g, '4'], [/\bfive\b/g, '5'],
+  [/\bone\b/g, '1'], [/\btwo\b|\ba couple of\b/g, '2'], [/\bthree\b|\ba few\b|\bseveral\b/g, '3'], [/\bfour\b/g, '4'], [/\bfive\b/g, '5'],
   [/\bsix\b/g, '6'], [/\bten\b/g, '10'], [/\bfifteen\b/g, '15'], [/\btwenty\b/g, '20'], [/\bthirty\b/g, '30'], [/\bforty\b/g, '40'],
   [/\b(keeps?|stored?) (for|up to|in|well)\b([^.]|\.\d)*/g, ''], // זמן אחסון הוא לא זמן הכנה
   [/\bup to \d+ (days|weeks|months)/g, ''],
@@ -43,10 +43,12 @@ const TIME_WORDS = [
   [/(\d+) (more|extra|additional)/g, '$1'], // "10 more minutes"
 ];
 
-// עבודה ארוכה: בצק, השריה, הקפאה וכדומה. מתכון כזה הוא אף פעם לא מהיר
-const LONG_WORK = /dough|knead|yeast|soak|marinat|overnight|freez|\brise\b|\bproof|doubled in size|deep.?fr/;
-// בישול או המתנה שלוקחים זמן, גם כשלא כתוב כמה
-const SLOW_STEP = /\b(bak(e|ing)|roast|grill|broil|boil|simmer|steam|stew|braise|poach|reduce|chill|refrigerat|cool|rest|tender|slow)/;
+// סימנים לעבודה ארוכה. מתכון שיש בו מילה כזאת הוא אף פעם לא מהיר
+const LONG_WORK = ['dough', 'knead', 'yeast', 'soak', 'marinat', 'overnight', 'freez', 'rise', 'proof', 'oven', 'batches',
+  'deep fry', 'deep-fry', 'deep fried', 'deep pan', 'barbecue', 'see recipe', 'slow cook', 'pressure cook'];
+// שלבים שלוקחים זמן. אם שלב כזה מופיע בלי זמן לידו, הזמן האמיתי ארוך ממה שכתוב
+const SLOW_STEPS = ['bake', 'baking', 'roast', 'grill', 'broil', 'boil', 'simmer', 'steam', 'stew', 'braise', 'poach', 'cool', 'refrigerat', 'fridge',
+  'to rest', 'until tender', 'until soft', 'cook until', 'fry until', 'turn the', 'turn it', 'turn them', 'turn over', 'flip', 'instructions', 'directions'];
 const PREP_PER_FOOD = 1; // דקת הכנה לכל מצרך: לשטוף, לחתוך, למדוד
 
 // כמה דקות יש בכל יחידה
@@ -70,10 +72,11 @@ function estimateMinutes(meal) {
   return total <= 20 && hasHiddenTime(text) ? Infinity : total;
 }
 
-// יש בהוראות שלב ארוך שלא כתוב כמה זמן הוא לוקח? אז אי אפשר להבטיח שהמתכון מהיר
+// האם יש בהוראות עבודה שלא כתוב כמה זמן היא לוקחת? אז אי אפשר להבטיח שהמתכון מהיר
 function hasHiddenTime(text) {
-  const steps = text.replace(/pre-?heat[^.\n]*/g, '').split(/\.\s|\n/);
-  return LONG_WORK.test(text) || steps.some((step) => SLOW_STEP.test(step) && step.search(TIME_PATTERN) === -1);
+  const steps = text.split(/\.\s|\n/); // כל משפט הוא שלב
+  return LONG_WORK.some((word) => text.includes(word))
+    || steps.some((step) => SLOW_STEPS.some((word) => step.includes(word)) && step.search(TIME_PATTERN) === -1);
 }
 
 // הופכת שברים בטקסט למספרים: "1 1/2 Cups" ← "1.5 cups", "½" ← "0.5", "1,000" ← "1000"
@@ -88,10 +91,10 @@ function timeText(meal) {
   const minutes = estimateMinutes(meal);
   if (meal.minutes) return `${minutes} דק'`; // זמן מדויק מהמקור
   if (minutes === Infinity) return 'זמן לא ידוע';
-  if (minutes <= 10) return "בישול: עד 10 דק' בערך";
-  if (minutes <= 20) return "בישול: עד 20 דק' בערך";
-  if (minutes <= 60) return 'בישול: עד שעה בערך';
-  return 'בישול: יותר משעה';
+  if (minutes <= 10) return "הערכה: עד 10 דק'";
+  if (minutes <= 20) return "הערכה: עד 20 דק'";
+  if (minutes <= 60) return 'הערכה: עד שעה';
+  return 'הערכה: יותר משעה';
 }
 
 // ---------- כמויות ותזונה ----------

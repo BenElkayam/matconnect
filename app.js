@@ -192,15 +192,15 @@ function normalizeWebRecipe(recipe) {
   };
 }
 
-// שם המנה באותיות אנגליות קטנות בלבד, כדי ש-"Egg-Drop Soup" ו-"Egg Drop Soup" ייחשבו אותה מנה
+// שם המנה בלי רווחים, סימנים והמילה Recipe, כדי ש-"Egg-Drop Soup" ו-"Egg Drop Soup Recipe" ייחשבו אותה מנה
 function dishKey(name) {
-  return name.toLowerCase().replace(/[^a-z]/g, '');
+  return name.toLowerCase().replace(/\brecipe\b/g, '').replace(/[\s,.'’&()-]/g, '');
 }
 
-// מאחדת את שני המקורות לרשימה אחת. מנה שכבר הגיעה מהשרת לא מופיעה פעמיים
+// מאחדת את שני המקורות לרשימה אחת. מנה שהופיעה כבר לא נכנסת שוב
 function mergeRecipes(fromServer) {
-  const unique = fromServer.filter((meal, i, list) => list.findIndex((item) => item.id === meal.id) === i);
-  const dishes = unique.map((meal) => dishKey(meal.name));
+  const dishes = fromServer.map((meal) => dishKey(meal.name));
+  const unique = fromServer.filter((meal, i) => dishes.indexOf(dishes[i]) === i);
   const fromWeb = WEB_RECIPES.filter((recipe) => !dishes.includes(dishKey(recipe.english)));
   return [...unique, ...fromWeb.map(normalizeWebRecipe)];
 }
@@ -711,7 +711,7 @@ function goResultsText(found) {
 }
 
 function unknownTimeText(count) {
-  return count === 1 ? 'במתכון אחד נוסף לא כתוב זמן' : `ב-${count} מתכונים נוספים לא כתוב זמן`;
+  return count === 1 ? 'במתכון אחד נוסף הזמן לא ידוע' : `ב-${count} מתכונים נוספים הזמן לא ידוע`;
 }
 
 function rescuedText() {
