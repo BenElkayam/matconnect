@@ -56,6 +56,7 @@ const categorySelect = document.querySelector('#category');
 const areaSelect = document.querySelector('#area');
 const clearFiltersButton = document.querySelector('#clear-filters');
 const basicsEl = document.querySelector('#basics');
+const resultsTitle = document.querySelector('#results-title');
 const statusEl = document.querySelector('#status');
 const retryButton = document.querySelector('#retry-button');
 const summaryEl = document.querySelector('#summary');
@@ -220,7 +221,8 @@ async function loadRecipes() {
     if (failed) throw failed.reason;
     if (fromServer.length === 0) throw new Error('הנתונים מהשרת הגיעו במבנה לא מוכר');
   } catch (err) {
-    error = `לא הצלחנו לטעון את כל המתכונים (${err.message}). נסו שוב. אם זה חוזר, בדקו את החיבור לאינטרנט.`;
+    const reason = /[א-ת]/.test(err.message) ? err.message : 'אין תשובה תקינה מהשרת'; // הודעות של הדפדפן מגיעות באנגלית
+    error = `לא הצלחנו לטעון את כל המתכונים (${reason}). נסו שוב. אם זה חוזר, בדקו את החיבור לאינטרנט.`;
     if (recipes.length === 0) recipes = mergeRecipes([]); // בלי השרת נשארים המתכונים מ-recipes.js
   }
   loading = false;
@@ -346,7 +348,7 @@ function addFoods(text) {
   notice = '';
   similarFoods = [...new Set(unknown.map(findSimilar).filter(Boolean))];
   if (unknown.length > 0) {
-    const advice = similarFoods.length > 0 ? 'אולי התכוונתם לאחד מאלה?' : 'כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות.';
+    const advice = similarFoods.length > 0 ? 'אולי התכוונתם לזה?' : 'כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות.';
     notice = `לא מכירים: ${unknown.join(', ')}. ${advice}`;
   }
   if (words.length === 0) notice = 'כתבו מצרך אחד לפחות.';
@@ -441,7 +443,7 @@ async function readImage(file) {
 
 async function addOwnMeal() {
   if (savingOwnMeal) return;
-  const words = splitWords(ownIngredients.value);
+  const words = [...new Set(splitWords(ownIngredients.value).map((word) => toFoodName(word) ?? word))]; // כל מצרך פעם אחת
   if (ownName.value.trim() === '' || words.length === 0) {
     ownMessage = 'צריך שם ולפחות מצרך אחד.';
     render();
@@ -461,14 +463,14 @@ async function addOwnMeal() {
       area: 'Unknown',
       instructions,
       video: '',
-      ingredients: words.map((word) => ({ name: toFoodName(word) ?? word, measure: '' })),
+      ingredients: words.map((word) => ({ name: word, measure: '' })),
     };
     ownMeals = [...ownMeals, meal];
     const unknown = words.filter((word) => toFoodName(word) === null);
     ownMessage = saveList(OWN_KEY, ownMeals)
       ? `"${meal.name}" נוסף לרשימת המתכונים.`
       : `"${meal.name}" מוצג, אבל אין מקום לשמור אותו והוא ייעלם אחרי רענון.`;
-    if (unknown.length > 0) ownMessage += ` לא מכירים: ${unknown.join(', ')}, ולכן אלה ייחשבו חסרים.`;
+    if (unknown.length > 0) ownMessage += ` לא מכירים: ${unknown.join(', ')}. מצרך לא מוכר נחשב חסר.`;
     clearFilters(); // כדי שהמתכון החדש בטוח יופיע
     onlyFavorites = false;
     ownForm.reset();
@@ -780,6 +782,7 @@ function renderFilters(all) {
 
 function renderResults(all, found, shown, unknownTime) {
   const showError = error !== '' && !loading && !onlyFavorites;
+  resultsTitle.textContent = onlyFavorites ? 'המועדפים שלי' : 'מה אפשר לבשל';
   setText(statusEl, showError ? `${error} ${statusText(all, found, shown)}` : statusText(all, found, shown));
   statusEl.className = showError ? 'error' : '';
   retryButton.hidden = !showError;
@@ -849,6 +852,7 @@ favoritesButton.addEventListener('click', () => {
   onlyFavorites = !onlyFavorites;
   clearFilters();
   render();
+  if (onlyFavorites) resultsTitle.scrollIntoView(); // המועדפים נמצאים מתחת למקרר
 });
 
 ownForm.addEventListener('submit', (event) => {

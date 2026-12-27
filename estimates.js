@@ -113,7 +113,7 @@ function isHighProtein(meal) {
 }
 
 function isLowFat(meal) {
-  const isFried = /deep.?(fat|fry|fried)/i.test(meal.instructions);
+  const isFried = /deep.?(fat|fry|fried)|cm of [a-z ]*oil|טיגון עמוק/i.test(meal.instructions);
   const hasSkin = meal.ingredients.some((item) => /thigh|leg|wing|drumstick/i.test(item.name)); // עוף עם עור
   const allKnown = isWithout(meal, []); // מצרך לא מוכר יכול להיות שמן
   return meal.category !== 'Own' && allKnown && !isFried && !hasSkin && gramsOf(meal, 'fatty') <= 30; // שתי כפות לכל המתכון
