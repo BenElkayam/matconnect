@@ -1,36 +1,90 @@
 const API = 'https://www.themealdb.com/api/json/v1/1';
-const MAX_MEALS = 12;
+const LETTERS = [...'abcdefghijklmnopqrstuvwxyz1']; // ה-API נותן מתכונים לפי התו הראשון בשם. יש אחד שמתחיל ב-1
+const PAGE_SIZE = 12; // כמה מתכונים מציגים בכל קבוצה, וכמה נוספים בכל לחיצה על "להציג עוד"
 const FRIDGE_KEY = 'matconnect:ingredients';
+const PANTRY_KEY = 'matconnect:pantry';
 const FAVORITES_KEY = 'matconnect:favorites';
 const OWN_KEY = 'matconnect:own-meals';
+const RESCUED_KEY = 'matconnect:rescued';
+const LABELS_KEY = 'matconnect:labels';
+
+// מילון לחיפוש מהיר: מכל שם של מצרך, בעברית או באנגלית, אל המצרך עצמו
+const DICTIONARY = new Map(
+  FOODS.flatMap((food) => [...food.names, ...food.api].map((name) => [name.toLowerCase(), food]))
+);
+const BASIC_NAMES = FOODS.filter((food) => food.basic).map((food) => food.names[0]);
+
+const SHELF_FOODS = Object.keys(ICONS).slice(0, 16); // המצרכים שמופיעים תמיד על המדפים
+
+// התוצאות מחולקות לקבוצות לפי כמה מצרכים חסרים. max = עד כמה, start = כמה מתכונים מוצגים בהתחלה
+const RESULT_GROUPS = [
+  { id: 'now', title: 'אפשר להכין עכשיו', max: 0, start: PAGE_SIZE },
+  { id: 'near', title: 'חסר מצרך אחד או שניים', max: 2, start: PAGE_SIZE },
+  { id: 'far', title: 'חסרים 3 מצרכים ויותר', max: Infinity, start: 0 },
+];
 
 // ---------- state: כל מה שמשתנה באפליקציה ----------
-let fridge = loadFridge(); // המצרכים שיש בבית: [{ name, api }]
-let meals = []; // המתכונים שהגיעו מהשרת
+let recipes = []; // רשימה אחת של כל המתכונים: מהשרת ומ-recipes.js, באותו מבנה
+let loaded = false; // האם כבר ניסינו לטעון מהשרת. אחרי תקלה מנסים שוב רק בלחיצה על הכפתור
+let fridge = loadFridge(); // המצרכים שיש בבית: [{ name: 'ביצים', urgent: false }]
+let pantry = loadList(PANTRY_KEY, (name) => STAPLES.includes(name)); // מה שתמיד יש בבית: ['קמח', 'סוכר']
 let ownMeals = loadList(OWN_KEY, isMeal); // מתכונים שהמשתמש הוסיף
 let favorites = loadList(FAVORITES_KEY, isMeal); // המתכונים המועדפים
-let foundCount = 0; // כמה מתכונים נמצאו בסך הכול
+let rescued = loadList(RESCUED_KEY, isText); // שמות המצרכים שהצלנו מהפח
 let loading = false;
 let error = '';
 let notice = ''; // הודעה ליד טופס המצרכים
+let similarFoods = []; // הצעות למילה שלא הכרנו
 let ownMessage = ''; // הודעה ליד טופס המתכון שלי
-let category = 'all';
+let level = 'all'; // רמת הקושי שנבחרה: 'all', 'easy', 'medium' או 'hard'
+let category = 'all'; // סוג המנה שנבחר
+let area = 'all'; // המטבח שנבחר
+let labels = loadList(LABELS_KEY, isLabel); // ה-id של המאפיינים שנבחרו בסינון. נשמר, כי מי ששומר כשרות שומר תמיד
 let onlyFavorites = false;
+let showAllFoods = false; // בטלפון מוצגים שני מדפים, עד שלוחצים על "עוד מצרכים"
+let limits = startLimits(); // כמה מתכונים מציגים עכשיו בכל קבוצה: { now: 12, near: 12, far: 0 }
+let dishQuery = ''; // שם המנה שמחפשים. כשהוא לא ריק, מחפשים בכל המתכונים ולא רק לפי המקרר
 let openMealId = null; // המתכון שפתוח עכשיו
-let searchNumber = 0; // המספר של החיפוש האחרון
 let savingOwnMeal = false; // כדי שלחיצה כפולה לא תשמור פעמיים
+let brokenPictures = []; // ה-id של מתכונים שהתמונה שלהם לא נטענה
 
 // ---------- האלמנטים בדף ----------
+const favoritesButton = document.querySelector('#favorites-button');
+const shelves = document.querySelector('#shelves');
+const moreFoodsButton = document.querySelector('#more-foods');
+const goResults = document.querySelector('#go-results');
 const searchForm = document.querySelector('#search-form');
 const searchInput = document.querySelector('#search-input');
 const foodNames = document.querySelector('#food-names');
 const noticeEl = document.querySelector('#notice');
-const fridgeList = document.querySelector('#fridge-list');
+const similarEl = document.querySelector('#similar');
+const fridgeHelp = document.querySelector('#fridge-help');
+const pantryTitle = document.querySelector('#pantry-title');
+const pantryList = document.querySelector('#pantry-list');
+const pantryAllButton = document.querySelector('#pantry-all');
+const urgentList = document.querySelector('#urgent-list');
 const clearButton = document.querySelector('#clear-button');
-const favoritesButton = document.querySelector('#favorites-button');
+const dishForm = document.querySelector('#dish-form');
+const dishInput = document.querySelector('#dish-input');
+const dishNames = document.querySelector('#dish-names');
+const clearDishButton = document.querySelector('#clear-dish');
+const levelFilters = document.querySelector('#level-filters');
+const mainFilters = document.querySelector('#main-filters');
+const moreFilters = document.querySelector('#more-filters');
+const moreTitle = document.querySelector('#more-title');
 const categorySelect = document.querySelector('#category');
+const areaSelect = document.querySelector('#area');
+const clearFiltersButton = document.querySelector('#clear-filters');
+const basicsEl = document.querySelector('#basics');
+const resultsTitle = document.querySelector('#results-title');
 const statusEl = document.querySelector('#status');
+const retryButton = document.querySelector('#retry-button');
 const summaryEl = document.querySelector('#summary');
+const rescuedEl = document.querySelector('#rescued');
+const suggestionEl = document.querySelector('#suggestion');
+const suggestionTitle = document.querySelector('#suggestion-title');
+const suggestionText = document.querySelector('#suggestion-text');
+const suggestionButton = document.querySelector('#suggestion-button');
 const results = document.querySelector('#results');
 const ownForm = document.querySelector('#own-form');
 const ownName = document.querySelector('#own-name');
@@ -54,8 +108,12 @@ function isText(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+function isLabel(id) {
+  return LABELS.some((label) => label.id === id);
+}
+
 function isFood(item) {
-  return isText(item?.name) && Array.isArray(item.api) && item.api.every(isText);
+  return isText(item?.name);
 }
 
 function isMeal(item) {
@@ -64,9 +122,11 @@ function isMeal(item) {
     && item.ingredients.every((food) => isText(food?.name));
 }
 
-// המקרר השמור, עם השמות המעודכנים מהמילון
+// המקרר השמור, עם השמות המעודכנים מהמילון ובלי כפילויות
 function loadFridge() {
-  return loadList(FRIDGE_KEY, isFood).map((food) => toFood(food.name) ?? food);
+  return loadList(FRIDGE_KEY, isFood)
+    .map((food) => ({ name: toHebrew(food.name), urgent: food.urgent === true }))
+    .filter((food, i, list) => list.findIndex((item) => item.name === food.name) === i);
 }
 
 // מחזירה true אם השמירה הצליחה
@@ -81,31 +141,43 @@ function saveList(key, list) {
 }
 
 // ---------- תרגום ----------
-// מקבלת מילה, ומחזירה מצרך מהמילון. null אם המילה לא מוכרת
-function toFood(word) {
+// מקבלת מילה שהמשתמש כתב, ומחזירה את שם המצרך. null אם המילה לא מוכרת
+function toFoodName(word) {
   const text = word
-    .replace(/[׳’]/g, "'") // גרש עברי הופך לגרש רגיל
+    .replace(/[׳’]/g, "'").replace(/[״”]/g, '"') // גרש וגרשיים עבריים הופכים לרגילים
     .replace(/[.\u200e\u200f]/g, '') // נקודה וסימני כיוון נסתרים שמגיעים מהעתקה
     .replace(/\s+/g, ' ') // כמה רווחים הופכים לאחד
     .trim()
     .toLowerCase();
-  const food = FOODS.find((item) => item.names.includes(text) || hasName(item.api, text));
-  if (food) return { name: food.names[0], api: food.api };
-
-  // מילה באנגלית שלא במילון: שולחים אותה ל-API כמו שהיא
-  const isEnglish = /^[a-z][a-z -]+$/.test(text);
-  return isEnglish ? { name: text, api: [text] } : null;
+  // "ברוקולי קפוא" או "3 ביצים": אם השם המלא לא מוכר, מנסים בלי כמויות ומילות תיאור
+  const short = text.split(' ').filter((part) => !/^[\d/½¼¾%-]+$/.test(part) && !EXTRA_WORDS.includes(part)).join(' ');
+  const name = [text, `${text}s`, `${text}es`, short].find((option) => DICTIONARY.has(option)); // apple מוצא את Apples
+  return name ? toHebrew(name) : null;
 }
 
-// השם בעברית של מצרך מה-API. אם אין תרגום, נשאר השם באנגלית
-function toHebrew(apiName) {
-  const food = FOODS.find((item) => hasName(item.api, apiName));
-  return food ? food.names[0] : apiName;
+// מצרך דומה למילה לא מוכרת. undefined אם אין
+function findSimilar(word) {
+  const text = word.trim().toLowerCase();
+  const names = [...DICTIONARY.keys()].filter((name) => name.length > 2);
+  const inside = names.filter((name) => ` ${text} `.includes(` ${name} `)); // "גבינת פטה כבשים" מכיל את "גבינת פטה"
+  const typo = names.filter((name) => sameStart(name, text) >= 0.6); // "עגבנייהה" כמעט כמו "עגבנייה"
+  const [best] = inside.length > 0
+    ? inside.sort((a, b) => b.length - a.length)
+    : typo.sort((a, b) => sameStart(b, text) - sameStart(a, text));
+  return best && toHebrew(best);
 }
 
-// האם השם מופיע ברשימה, בלי להתחשב באותיות גדולות וקטנות
-function hasName(list, name) {
-  return list.some((item) => item.toLowerCase() === name.toLowerCase());
+// איזה חלק מהמילה הארוכה זהה מההתחלה: 1 = אותה מילה, 0.5 = חצי ממנה
+function sameStart(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  return i / Math.max(a.length, b.length);
+}
+
+// 'Eggs' ← 'ביצים'. אם אין תרגום, נשאר השם באנגלית
+function toHebrew(name) {
+  const key = name.trim().toLowerCase();
+  return DICTIONARY.get(key)?.names[0] ?? key;
 }
 
 // "ביצים, בצל" ← ['ביצים', 'בצל']
@@ -114,24 +186,15 @@ function splitWords(text) {
 }
 
 // ---------- שרת ----------
-// כל הפניות לשרת עוברות כאן
-async function fetchMeals(path) {
+// כל המתכונים ששמם מתחיל באות מסוימת. כל הפניות לשרת עוברות כאן
+async function fetchMeals(letter) {
   // אם אין תשובה אחרי 15 שניות, fetch נכשלת ועוברים ל-catch
-  const res = await fetch(`${API}/${path}`, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(`${API}/search.php?f=${letter}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) {
     throw new Error(`השרת החזיר שגיאה ${res.status}`);
   }
   const data = await res.json();
   return Array.isArray(data?.meals) ? data.meals.filter(Boolean) : []; // כשאין תוצאות ה-API מחזיר null
-}
-
-// כל ה-id של המתכונים שיש בהם המצרך, בלי כפילויות
-async function fetchMealIds(food) {
-  const lists = await Promise.all(
-    food.api.map((name) => fetchMeals(`filter.php?i=${encodeURIComponent(name)}`))
-  );
-  const ids = lists.flat().map((meal) => meal.idMeal);
-  return [...new Set(ids)];
 }
 
 // ממירה מתכון מהמבנה של ה-API למבנה שלנו.
@@ -145,63 +208,127 @@ function normalizeMeal(meal) {
 
   return {
     id: String(meal.idMeal ?? ''),
-    name: meal.strMeal,
+    name: DISH_NAMES[meal.strMeal?.trim()] ?? meal.strMeal, // למנות מוכרות יש שם בעברית
+    english: meal.strMeal,
     image: meal.strMealThumb,
     category: isText(meal.strCategory) ? meal.strCategory : 'Miscellaneous',
-    instructions: meal.strInstructions,
+    area: isText(meal.strArea) ? meal.strArea : 'Unknown',
+    instructions: String(meal.strInstructions ?? ''),
     video: meal.strYoutube,
     ingredients,
   };
 }
 
-async function loadMeals() {
-  searchNumber += 1;
-  const mySearch = searchNumber; // זוכרים איזה חיפוש אנחנו
-  meals = [];
-  foundCount = 0;
-  category = 'all';
+// ממירה מתכון מ-recipes.js או מ-israeli.js לאותו מבנה בדיוק
+function normalizeWebRecipe(recipe) {
+  return {
+    ...recipe,
+    image: '',
+    video: '',
+    ingredients: recipe.ingredients.map(([name, measure]) => ({ name, measure })),
+  };
+}
+
+// שם המנה בלי רווחים, סימנים והמילה Recipe, כדי ש-"Egg-Drop Soup" ו-"Egg Drop Soup Recipe" ייחשבו אותה מנה
+function dishKey(name) {
+  return name.toLowerCase().replace(/\brecipe\b/g, '').replace(/[\s,.!'’&()-]/g, '');
+}
+
+// מאחדת את כל המקורות לרשימה אחת. מנה שכבר יש בעברית לא נכנסת שוב מהשרת
+function mergeRecipes(fromServer) {
+  const inHebrew = [...ISRAELI_RECIPES, ...WEB_RECIPES].map(normalizeWebRecipe);
+  const all = [...inHebrew, ...fromServer];
+  const dishes = all.map((meal) => dishKey(meal.english ?? meal.name));
+  return all.filter((meal, i) => dishes.indexOf(dishes[i]) === i);
+}
+
+// טוענת את כל המתכונים פעם אחת. אחרי זה החיפוש והסינון עובדים על המערך, בלי לחכות לשרת
+async function loadRecipes() {
+  loading = true;
   error = '';
-  loading = fridge.length > 0;
   render();
-  if (fridge.length === 0) return;
-
   try {
-    // 1. לכל מצרך: באילו מתכונים הוא נמצא
-    const idLists = await Promise.all(fridge.map(fetchMealIds));
+    // כל הבקשות יוצאות יחד, וכל אחת מקבלת ניסיון שני. allSettled מחכה לכולן, גם אם אחת נכשלה
+    const answers = await Promise.allSettled(LETTERS.map((letter) => fetchMeals(letter).catch(() => fetchMeals(letter))));
+    const arrived = answers.filter((answer) => answer.status === 'fulfilled').flatMap((answer) => answer.value);
+    const failed = answers.find((answer) => answer.status === 'rejected');
 
-    // 2. סופרים בכמה רשימות כל מתכון הופיע: { 53219: 3, 52807: 1 }
-    const counts = idLists.flat().reduce((sum, id) => {
-      return { ...sum, [id]: (sum[id] ?? 0) + 1 };
-    }, {});
-
-    // 3. בוחרים את המתכונים עם הכי הרבה מצרכים שלנו, ומביאים את הפרטים שלהם
-    const ids = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-    if (mySearch !== searchNumber) return; // בינתיים התחיל חיפוש חדש, ורק הוא קובע
-    const details = await Promise.all(
-      ids.slice(0, MAX_MEALS).map((id) => fetchMeals(`lookup.php?i=${id}`))
-    );
-
-    if (mySearch !== searchNumber) return;
-    meals = details.flat().map(normalizeMeal).filter(isMeal);
-    foundCount = ids.length;
-    if (ids.length > 0 && meals.length === 0) {
-      throw new Error('הנתונים מהשרת הגיעו במבנה לא מוכר');
-    }
+    const fromServer = arrived.map(normalizeMeal).filter(isMeal);
+    if (fromServer.length > 0) recipes = mergeRecipes(fromServer);
+    if (failed) throw failed.reason;
+    if (fromServer.length === 0) throw new Error('הנתונים מהשרת הגיעו במבנה לא מוכר');
   } catch (err) {
-    if (mySearch !== searchNumber) return;
-    error = `לא הצלחנו לטעון מתכונים (${err.message}). בדקו שיש חיבור לאינטרנט ולחצו שוב על "מצאו לי מתכונים".`;
+    const reason = /[א-ת]/.test(err.message) ? err.message : 'אין תשובה תקינה מהשרת'; // הודעות של הדפדפן מגיעות באנגלית
+    error = `לא הצלחנו לטעון את כל המתכונים (${reason}). נסו שוב. אם זה חוזר, בדקו את החיבור לאינטרנט.`;
+    if (recipes.length === 0) recipes = mergeRecipes([]); // בלי השרת נשארים המתכונים בעברית
   }
   loading = false;
+  loaded = true;
   render();
 }
 
-// ---------- חישובים ----------
-function isAtHome(name) {
-  return hasName(BASICS, name) || fridge.some((food) => food.name === name || hasName(food.api, name));
+function startLimits() {
+  return Object.fromEntries(RESULT_GROUPS.map((group) => [group.id, group.start]));
+}
+
+// בפעם הראשונה טוענים מהשרת, ואחר כך רק מציגים שוב
+function loadOrRender() {
+  if (!loaded && !loading) loadRecipes();
+  else render();
+}
+
+// אחרי כל שינוי במקרר או במזווה
+function showRecipes() {
+  onlyFavorites = false;
+  dishQuery = '';
+  dishForm.reset();
+  limits = startLimits();
+  if (homeFoods().length > 0) loadOrRender();
+  else render();
+}
+
+// ---------- התאמה למקרר ----------
+// שמות כל המצרכים שיש בבית: מהמקרר ומהמזווה
+function homeFoods() {
+  return [...fridge.map((food) => food.name), ...pantry];
+}
+
+// האם המצרך food מתאים במקום name: אותו מצרך, או אחד מה-includes שלו במילון
+function covers(food, name) {
+  return food === name || (DICTIONARY.get(food)?.includes ?? []).includes(name);
+}
+
+// המצרך מהבית שמתאים למתכון: 'בצל' בשביל 'שאלוט'. undefined אם אין
+function findAtHome(apiName) {
+  const name = toHebrew(apiName);
+  if (BASIC_NAMES.includes(name)) return name;
+  const foods = homeFoods();
+  if (MIXES[name]?.every((part) => foods.includes(part))) return MIXES[name].join(' ו'); // קמח ואבקת אפייה במקום קמח תופח
+  return foods.includes(name) ? name : foods.find((food) => covers(food, name));
+}
+
+// מצרך שהמתכון עצמו מסמן כתוספת להגשה או לקישוט, או כמשהו שאפשר להחליף במים. הוא לא נספר כחסר
+function isOptional(item) {
+  return /^(to serve|garnish)|לא חובה|או מים/i.test(item.measure ?? '');
+}
+
+// המצרכים מהמקרר שהמתכון משתמש בהם
+function usedFoods(meal) {
+  return fridge.filter((food) => meal.ingredients.some((item) => covers(food.name, toHebrew(item.name))));
+}
+
+// אלה מתוכם שצריך להציל
+function urgentFoods(meal) {
+  return usedFoods(meal).filter((food) => food.urgent);
 }
 
 function missingItems(meal) {
-  return meal.ingredients.filter((item) => !isAtHome(item.name));
+  return meal.ingredients.filter((item) => !isOptional(item) && !findAtHome(item.name));
+}
+
+// שמות המצרכים שחסרים, בעברית. Set מוריד כפילויות
+function missingNames(meal) {
+  return [...new Set(missingItems(meal).map((item) => toHebrew(item.name)))];
 }
 
 function matchPercent(meal) {
@@ -214,40 +341,198 @@ function averageMatch(list) {
   return Math.round(total / list.length);
 }
 
-// כל המתכונים שאפשר להציג, לפני הסינון
-function allMeals() {
-  return onlyFavorites ? favorites : [...ownMeals, ...meals];
+// ממיינת: קודם מה שמציל יותר מצרכים, אחר כך מה שחסר בו הכי מעט, ואז מה שמשתמש ביותר מהמקרר.
+// מחשבים כל מספר פעם אחת לכל מתכון, כי המיון משווה כל מתכון הרבה פעמים
+function sortByMatch(meals) {
+  return meals
+    .map((meal) => ({ meal, urgent: urgentFoods(meal).length, missing: missingNames(meal).length, used: usedFoods(meal).length }))
+    .sort((a, b) => b.urgent - a.urgent || a.missing - b.missing || b.used - a.used)
+    .map((item) => item.meal);
 }
 
-// אחרי הסינון, מההתאמה הגבוהה לנמוכה
-function visibleMeals() {
-  return allMeals()
-    .filter((meal) => category === 'all' || meal.category === category)
-    .sort((a, b) => matchPercent(b) - matchPercent(a));
+// מחלקת את המתכונים לקבוצות: { now: [...], near: [...], far: [...] }
+function splitToGroups(meals) {
+  const groups = Object.fromEntries(RESULT_GROUPS.map((group) => [group.id, []]));
+  meals.forEach((meal) => {
+    const missing = missingNames(meal).length;
+    groups[RESULT_GROUPS.find((group) => missing <= group.max).id].push(meal);
+  });
+  return groups;
+}
+
+// ---------- חיפוש לפי שם מנה ----------
+// אותיות שנשמעות אותו דבר הופכות לאחת, ובמילה ארוכה גם הסוף יורד. כך "כובה" מוצאת "קובה", ו"סופריטה" מוצאת "סופריטו"
+function soundKey(text) {
+  return text.toLowerCase()
+    .replace(/[-־/]/g, ' ')
+    .replace(/[^a-z0-9א-ת\s]/g, '')
+    .replace(/[קך]/g, 'כ').replace(/ט/g, 'ת').replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ')
+    .replace(/וו/g, 'ו').replace(/יי/g, 'י')
+    .split(/\s+/).filter((word) => word !== '')
+    .map((word) => word.replace(/ת$/, 'ה')) // "עוגת שוקולד" היא עוגה
+    .map((word) => (word.length > 4 ? word.replace(/[האו]+$/, '') : word));
+}
+
+// אותה מילה, או מילה שמתחילה באחרת: "מפרום" ו"מפרומים". רק ממילה של 4 אותיות, כדי ש"לבן" לא ימצא "לבנה"
+function sameWord(a, b) {
+  return a === b || (b.length >= 4 && a.startsWith(b)) || (a.length >= 4 && b.startsWith(a));
+}
+
+// כל מילה בחיפוש צריכה להופיע באחד השמות של המנה
+function matchesDish(meal, query) {
+  const words = soundKey([meal.name, ...(meal.aliases ?? []), meal.english ?? '', meal.community ?? ''].join(' '));
+  const wanted = soundKey(query);
+  return wanted.length > 0 && wanted.every((part) => words.some((word) => sameWord(word, part)));
+}
+
+// ---------- מה מציגים ----------
+// המתכונים לפני הסינון: המועדפים, תוצאות החיפוש לפי שם, או מה שמתאים למקרר
+function allMeals() {
+  if (onlyFavorites) return favorites;
+  if (dishQuery !== '') return [...ownMeals, ...recipes].filter((meal) => matchesDish(meal, dishQuery));
+  if (homeFoods().length === 0) return ownMeals;
+  return [...ownMeals, ...recipes.filter((meal) => usedFoods(meal).length > 0 || missingNames(meal).length === 0)];
+}
+
+// מתכון עובר רק אם הוא מתאים לכל מה שנבחר
+function passesFilters(meal) {
+  return (level === 'all' || findLevel(meal).id === level)
+    && (category === 'all' || meal.category === category)
+    && (area === 'all' || (meal.area ?? 'Unknown') === area)
+    && LABELS.filter((label) => labels.includes(label.id)).every((label) => label.test(meal));
+}
+
+function hasFilters() {
+  return level !== 'all' || category !== 'all' || area !== 'all' || labels.length > 0;
+}
+
+// המצרך מהמילון שחסר בהכי הרבה מתכונים ברשימה: { name: 'חלב', count: 3 }
+function mostMissing(list) {
+  const names = list.flatMap(missingNames).filter((name) => DICTIONARY.has(name));
+  const counts = names.reduce((sum, name) => { // { חלב: 3, קמח: 5 }
+    sum[name] = (sum[name] ?? 0) + 1;
+    return sum;
+  }, {});
+  const [name] = Object.keys(counts).sort((a, b) => counts[b] - counts[a]); // הראשון הוא הנפוץ ביותר
+  return name ? { name, count: counts[name] } : null;
+}
+
+// ההמלצה "חסר לכם רק אחד", לפי כל המתכונים שעברו את הסינון. null אם אין מה להמליץ
+function findSuggestion(list) {
+  if (loading || onlyFavorites || dishQuery !== '') return null;
+  const oneMissing = mostMissing(list.filter((meal) => missingNames(meal).length === 1));
+  if (oneMissing) {
+    const target = oneMissing.count === 1 ? 'עוד מתכון אחד לפחות' : `עוד ${oneMissing.count} מתכונים לפחות`;
+    return { name: oneMissing.name, title: `חסר לכם רק אחד: ${oneMissing.name}`, text: `אם תוסיפו, תוכלו להכין ${target}.` };
+  }
+  const common = mostMissing(list);
+  if (!common || common.count === 1) return null;
+  return { name: common.name, title: `הכי כדאי להוסיף: ${common.name}`, text: `זה מה שחסר ב-${common.count} מתוך ${list.length} המתכונים שנמצאו.` };
 }
 
 // ---------- פעולות של המשתמש ----------
 function addFoods(text) {
   const words = splitWords(text);
-  const unknown = words.filter((word) => toFood(word) === null);
-  const foods = words.map(toFood).filter((food) => food !== null);
+  const unknown = words.filter((word) => toFoodName(word) === null);
+  const names = words.map(toFoodName).filter((name) => name !== null);
 
   // מוסיפים כל מצרך רק אם הוא עוד לא במקרר
-  fridge = foods.reduce((list, food) => {
-    return list.some((item) => item.name === food.name) ? list : [...list, food];
-  }, fridge);
+  names.forEach((name) => {
+    const exists = fridge.some((food) => food.name === name);
+    if (!exists) fridge = [...fridge, { name, urgent: false }];
+  });
 
-  notice = unknown.length > 0 ? `לא מכירים: ${unknown.join(', ')}. כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות, או נסו באנגלית.` : '';
-  onlyFavorites = false; // חיפוש חדש מציג את כל המתכונים
+  notice = '';
+  similarFoods = [...new Set(unknown.map(findSimilar).filter(Boolean))];
+  if (unknown.length > 0) {
+    const advice = similarFoods.length > 0 ? 'אולי התכוונתם לזה?' : 'כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות.';
+    notice = `לא מכירים: ${unknown.join(', ')}. ${advice}`;
+  }
+  if (words.length === 0) notice = 'כתבו מצרך אחד לפחות.';
   saveList(FRIDGE_KEY, fridge);
-  loadMeals();
+  showRecipes();
 }
 
 function removeFood(name) {
   fridge = fridge.filter((food) => food.name !== name);
   notice = '';
+  similarFoods = [];
   saveList(FRIDGE_KEY, fridge);
-  loadMeals();
+  showRecipes();
+}
+
+// לחיצה על מצרך במדף: מכניסה אותו למקרר, או מוציאה אם הוא כבר שם
+function toggleFood(name) {
+  if (fridge.some((food) => food.name === name)) removeFood(name);
+  else addFoods(name);
+}
+
+// "מה תמיד יש אצלכם?": לחיצה מסמנת, ולחיצה שנייה מבטלת
+function togglePantry(name) {
+  savePantry(pantry.includes(name) ? pantry.filter((item) => item !== name) : [...pantry, name]);
+}
+
+function savePantry(names) {
+  pantry = names;
+  notice = '';
+  saveList(PANTRY_KEY, pantry);
+  showRecipes();
+}
+
+function hasAllStaples() {
+  return STAPLES.every((name) => pantry.includes(name));
+}
+
+function searchDish(text) {
+  dishQuery = text.trim();
+  onlyFavorites = false;
+  limits = { ...startLimits(), far: PAGE_SIZE }; // מי שמחפש מנה רוצה לראות אותה גם אם חסר לו הרבה
+  clearChoices();
+  loadOrRender();
+}
+
+// מנקה את מה שבחרו לחיפוש הזה. כשר, צמחוני ושאר המאפיינים נשארים, כי הם נכונים גם לחיפוש הבא
+function clearChoices() {
+  level = 'all';
+  category = 'all';
+  area = 'all';
+}
+
+function clearFilters() {
+  clearChoices();
+  labels = [];
+  saveList(LABELS_KEY, labels);
+}
+
+// לחיצה שנייה על אותה רמה מבטלת אותה
+function chooseLevel(id) {
+  level = level === id ? 'all' : id;
+  render();
+}
+
+function toggleLabel(id) {
+  labels = labels.includes(id) ? labels.filter((item) => item !== id) : [...labels, id];
+  saveList(LABELS_KEY, labels);
+  render();
+}
+
+// "הצל אותי": מסמנים שהמצרך עומד להתקלקל, או מבטלים את הסימון
+function toggleUrgent(name) {
+  fridge = fridge.map((food) => (food.name === name ? { ...food, urgent: !food.urgent } : food));
+  notice = '';
+  saveList(FRIDGE_KEY, fridge);
+  render();
+}
+
+// לחיצה על "בישלתי": המצרכים הדחופים של המתכון נספרים כמצרכים שניצלו
+function cookMeal(meal) {
+  const names = urgentFoods(meal).map((food) => food.name);
+  notice = '';
+  rescued = [...rescued, ...names];
+  fridge = fridge.map((food) => (names.includes(food.name) ? { ...food, urgent: false } : food));
+  saveList(RESCUED_KEY, rescued);
+  saveList(FRIDGE_KEY, fridge);
+  render();
 }
 
 function isFavorite(id) {
@@ -286,7 +571,7 @@ async function readImage(file) {
 
 async function addOwnMeal() {
   if (savingOwnMeal) return;
-  const words = splitWords(ownIngredients.value);
+  const words = [...new Set(splitWords(ownIngredients.value).map((word) => toFoodName(word) ?? word))]; // כל מצרך פעם אחת
   if (ownName.value.trim() === '' || words.length === 0) {
     ownMessage = 'צריך שם ולפחות מצרך אחד.';
     render();
@@ -294,23 +579,33 @@ async function addOwnMeal() {
   }
 
   savingOwnMeal = true;
+  const name = ownName.value.trim();
+  const instructions = ownInstructions.value.trim();
   try {
     const file = ownImage.files[0];
     const meal = {
       id: `own-${Date.now()}`,
-      name: ownName.value.trim(),
+      name,
       image: file ? await readImage(file) : '',
       category: 'Own',
-      instructions: ownInstructions.value.trim(),
+      area: 'Unknown',
+      instructions,
       video: '',
-      ingredients: words.map((word) => ({ name: toFood(word)?.name ?? word, measure: '' })),
+      ingredients: words.map((word) => ({ name: word, measure: '' })),
     };
     ownMeals = [...ownMeals, meal];
+    const unknown = words.filter((word) => toFoodName(word) === null);
     ownMessage = saveList(OWN_KEY, ownMeals)
       ? `"${meal.name}" נוסף לרשימת המתכונים.`
       : `"${meal.name}" מוצג, אבל אין מקום לשמור אותו והוא ייעלם אחרי רענון.`;
-    category = 'all';
+    if (unknown.length > 0) ownMessage += ` לא מכירים: ${unknown.join(', ')}. מצרך לא מוכר נחשב חסר.`;
+    if (!passesFilters(meal)) { // כדי שהמתכון החדש בטוח יופיע
+      clearFilters();
+      ownMessage += ' הסינון נוקה כדי להציג אותו.';
+    }
     onlyFavorites = false;
+    dishQuery = '';
+    dishForm.reset();
     ownForm.reset();
   } catch {
     ownMessage = 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG או PNG.';
@@ -328,8 +623,15 @@ function makeElement(tag, className, text = '') {
   return element;
 }
 
-function createButton(className, text, onClick) {
+// משנה טקסט רק אם הוא באמת השתנה, כדי שקורא מסך לא יקריא אותו שוב
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+// id קבוע עוזר ל-render להחזיר את הפוקוס לאותו כפתור
+function createButton(id, className, text, onClick) {
   const button = makeElement('button', className, text);
+  button.id = id;
   button.type = 'button';
   button.addEventListener('click', onClick);
   return button;
@@ -341,21 +643,93 @@ function createOption(value, text) {
   return option;
 }
 
-function createChip(food) {
-  const chip = makeElement('li', 'chip', food.name);
-  const button = createButton('chip-remove', '×', () => removeFood(food.name));
-  button.setAttribute('aria-label', `להוציא ${food.name} מהמקרר`);
-  chip.append(button);
-  return chip;
+// כפתור שאפשר ללחוץ ולבטל: aria-pressed אומר לקורא מסך אם הוא לחוץ
+function createToggle(id, className, text, isPressed, onClick) {
+  const button = createButton(id, className, text, onClick);
+  button.setAttribute('aria-pressed', String(isPressed));
+  return button;
+}
+
+// מצרך על המדף: איקון ושם. לחוץ = יש אותו במקרר
+function createFood(name) {
+  const food = fridge.find((item) => item.name === name);
+  const button = createToggle(`food-${name}`, food?.urgent ? 'food urgent' : 'food', '', Boolean(food), () => toggleFood(name));
+  const icon = makeElement('span', 'food-icon', ICONS[name] ?? '🥫');
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon, makeElement('span', '', name));
+  return button;
+}
+
+function createUrgent(food) {
+  return createToggle(`urgent-${food.name}`, 'filter-button', food.name, food.urgent, () => toggleUrgent(food.name));
+}
+
+function createStaple(name) {
+  return createToggle(`pantry-${name}`, 'filter-button', name, pantry.includes(name), () => togglePantry(name));
+}
+
+function createLevel(option) {
+  return createToggle(`level-${option.id}`, 'filter-button', option.text, level === option.id, () => chooseLevel(option.id));
+}
+
+function createLabel(label) {
+  return createToggle(`filter-${label.id}`, 'filter-button', label.text, labels.includes(label.id), () => toggleLabel(label.id));
+}
+
+// ממלאת select באפשרויות שיש להן מתכון, לפי הא"ב
+function fillSelect(select, values, names, selected) {
+  const options = [...new Set([...values, selected])] // מה שנבחר נשאר ברשימה גם אם אין לו מתכון
+    .filter((value) => value !== 'all')
+    .map((value) => createOption(value, names[value] ?? value))
+    .sort((a, b) => a.textContent.localeCompare(b.textContent, 'he'));
+  select.replaceChildren(createOption('all', 'הכול'), ...options);
+  select.value = selected;
+}
+
+// הכתובת של תמונת המתכון: תמונה מה-API או מהמשתמש, או תמונה מ-photos.js. בלי תמונה חוזר טקסט ריק
+function pictureAddress(meal) {
+  if (brokenPictures.includes(meal.id)) return '';
+  if (isText(meal.image)) return meal.image;
+  const photo = PHOTOS[meal.id];
+  if (!photo) return '';
+  const file = encodeURIComponent(photo.file);
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${photo.folder}/${file}/${photo.width ?? 500}px-${file}`;
 }
 
 function createPicture(meal) {
-  if (!meal.image) return makeElement('div', 'no-image', '🍽️');
+  const address = pictureAddress(meal);
+  if (address === '') { // בלי תמונה מציגים אימוג'י של המנה, או את הלוגו
+    const picture = makeElement('div', meal.emoji ? 'no-image emoji' : 'no-image', meal.emoji ?? '');
+    picture.setAttribute('aria-hidden', 'true');
+    return picture;
+  }
   const img = makeElement('img', '');
-  img.src = meal.image;
+  img.loading = 'lazy'; // התמונה נטענת רק כשמתקרבים אליה בגלילה
   img.alt = meal.name;
-  img.loading = 'lazy';
+  img.src = address;
+  img.addEventListener('error', () => { // התמונה לא נטענה: מציגים אימוג'י במקומה
+    brokenPictures.push(meal.id);
+    render();
+  });
   return img;
+}
+
+// מי צילם את התמונה, ובאיזה רישיון. הרישיון דורש לכתוב את זה
+function createCredit(meal) {
+  const photo = PHOTOS[meal.id];
+  const line = makeElement('p', 'source', 'התמונה להמחשה. צילום: ');
+  const link = makeElement('a', '', photo.author);
+  link.id = `photo-${meal.id}`;
+  link.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  line.append(link, ` (${photo.license}), מתוך Wikimedia Commons`);
+  return line;
+}
+
+// השפה של הטקסט, כדי שקורא מסך יקרא אותו נכון
+function textLanguage(text) {
+  return /[א-ת]/.test(text) ? 'he' : 'en';
 }
 
 // החלק שנפתח בלחיצה על "למתכון": כמויות, הוראות הכנה וסרטון
@@ -363,133 +737,313 @@ function createRecipe(meal) {
   const recipe = makeElement('div', 'recipe');
   const list = makeElement('ul', '');
   list.append(...meal.ingredients.map((item) => {
-    const mark = isAtHome(item.name) ? '✓' : '✗';
-    return makeElement('li', '', `${mark} ${toHebrew(item.name)} ${item.measure ?? ''}`);
+    const food = findAtHome(item.name);
+    const name = toHebrew(item.name);
+    const [sign, meaning] = food ? ['✓', 'יש בבית'] : isOptional(item) ? ['○', 'אפשר גם בלי'] : ['✗', 'חסר'];
+    const mark = makeElement('span', '', sign);
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', meaning); // קורא מסך אומר מילה במקום סימן
+    const measure = makeElement('span', '', item.measure ?? '');
+    measure.dir = 'auto'; // באנגלית משמאל לימין, ובעברית מימין לשמאל
+    const line = makeElement('li', '');
+    line.append(mark, ` ${name} `, measure);
+    if (food && food !== name) line.append(` (יש לכם ${food})`); // מצרך דומה, או מצרך שכולל אותו
+    return line;
   }));
+
+  const have = meal.ingredients.length - missingItems(meal).length;
+  recipe.append(makeElement('p', 'have', `יש לכם ${have} מתוך ${meal.ingredients.length} מצרכים`));
+  if (meal.ingredients.some((item) => isOptional(item) && !findAtHome(item.name))) recipe.append(makeElement('p', 'missing', '○ מצרך שאפשר גם בלעדיו. הוא לא נספר כחסר.'));
 
   const instructions = makeElement('p', 'instructions', meal.instructions || 'אין הוראות הכנה.');
   instructions.dir = 'auto'; // אנגלית משמאל לימין, עברית מימין לשמאל
+  instructions.lang = textLanguage(instructions.textContent);
   recipe.append(list, instructions);
+  if (PHOTOS[meal.id] && pictureAddress(meal) !== '') recipe.append(createCredit(meal));
 
   if (isText(meal.video) && meal.video.startsWith('https://')) { // רק קישור רגיל
     const link = makeElement('a', '', 'סרטון הכנה ב-YouTube');
+    link.id = `video-${meal.id}`;
     link.href = meal.video;
     link.target = '_blank';
     link.rel = 'noopener';
     recipe.append(link);
   }
+
+  // פעולות שצריך רק אחרי שפתחו את המתכון
+  const actions = makeElement('div', 'card-actions');
+  if (urgentFoods(meal).length > 0) {
+    actions.append(createButton(`cooked-${meal.id}`, 'cooked', 'בישלתי, המצרכים ניצלו!', () => cookMeal(meal)));
+  }
+  if (meal.category === 'Own') {
+    actions.append(createButton(`remove-${meal.id}`, 'remove', 'מחיקת המתכון', () => removeOwnMeal(meal.id)));
+  }
+  recipe.append(actions);
   return recipe;
+}
+
+// כרטיס אפור שמופיע בזמן הטעינה, באותו מבנה של כרטיס אמיתי
+function createSkeleton() {
+  const card = makeElement('div', 'card skeleton');
+  const body = makeElement('div', 'card-body');
+  body.append(makeElement('div', 'skeleton-line'), makeElement('div', 'skeleton-line'), makeElement('div', 'skeleton-line'));
+  card.append(makeElement('div', 'skeleton-image'), body);
+  card.setAttribute('aria-hidden', 'true'); // קורא מסך שומע את הסטטוס "טוען מתכונים"
+  return card;
+}
+
+// שורה אחת קצרה על המתכון: רמת קושי, זמן אם הוא ידוע, העדה, ועד שני מאפיינים
+function mealFacts(meal) {
+  const texts = LABELS.filter((label) => label.test(meal)).map((label) => label.text);
+  return [findLevel(meal).text, timeText(meal), meal.community, ...texts.slice(0, 2)].filter(isText).join(' · ');
+}
+
+// מאיפה המתכון. למתכון מהרשת יש קישור לעמוד המקורי
+function createSource(meal) {
+  const line = makeElement('p', 'source', 'מקור: ');
+  if (meal.category === 'Own') {
+    line.append('המתכון שלי');
+  } else if (!isText(meal.link) || !meal.link.startsWith('https://')) { // רק קישור רגיל
+    line.append('TheMealDB, באנגלית');
+  } else {
+    const link = makeElement('a', '', meal.source);
+    link.id = `source-${meal.id}`;
+    link.href = meal.link;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    line.append(link, meal.license ? ` (${meal.license})` : '');
+  }
+  return line;
 }
 
 function createCard(meal) {
   const card = makeElement('article', 'card');
   const body = makeElement('div', 'card-body');
-  const missing = missingItems(meal);
-  const total = meal.ingredients.length;
-
-  const title = makeElement('h3', '', meal.name);
-  title.dir = 'auto';
-
-  const bar = makeElement('progress', '');
-  bar.max = 100;
-  bar.value = matchPercent(meal);
-  bar.setAttribute('aria-label', 'כמה מהמצרכים יש בבית');
-
-  const missingText = missing.length === 0
-    ? 'יש לכם הכול, אפשר להתחיל לבשל!'
-    : `חסר: ${[...new Set(missing.map((item) => toHebrew(item.name)))].join(', ')}`; // Set מוריד כפילויות
-
-  const actions = makeElement('div', 'card-actions');
+  const missing = missingNames(meal);
   const isOpen = openMealId === meal.id;
-  const openButton = createButton('open', isOpen ? 'לסגור' : 'למתכון', () => {
+
+  const title = makeElement('h4', '', meal.name);
+  title.id = `title-${meal.id}`;
+  title.dir = 'auto';
+  title.lang = textLanguage(meal.name);
+
+  // בכרטיס מראים עד 3 חסרים. הרשימה המלאה מופיעה כשפותחים את המתכון
+  const more = missing.length > 3 ? ` ועוד ${missing.length - 3}` : '';
+  const missingText = missing.length === 0 ? 'יש לכם הכול!' : `חסר: ${missing.slice(0, 3).join(', ')}${more}`;
+
+  const openButton = createButton(`open-${meal.id}`, 'open', isOpen ? 'לסגור' : 'למתכון', () => {
     openMealId = isOpen ? null : meal.id;
     render();
   });
-  openButton.id = `open-${meal.id}`; // ה-id עוזר ל-render להחזיר את הפוקוס
   openButton.setAttribute('aria-expanded', String(isOpen));
+  openButton.setAttribute('aria-describedby', title.id); // קורא מסך אומר גם את שם המתכון
 
-  const favButton = createButton('fav', isFavorite(meal.id) ? '⭐ במועדפים' : '☆ למועדפים', () => toggleFavorite(meal));
-  favButton.id = `fav-${meal.id}`;
-  favButton.setAttribute('aria-pressed', String(isFavorite(meal.id)));
+  const favButton = createToggle(`fav-${meal.id}`, 'fav', isFavorite(meal.id) ? '★' : '☆', isFavorite(meal.id), () => toggleFavorite(meal));
+  favButton.setAttribute('aria-label', 'מועדפים');
+  favButton.setAttribute('aria-describedby', title.id);
+
+  const actions = makeElement('div', 'card-actions');
   actions.append(openButton, favButton);
+  body.append(title, makeElement('p', 'missing', missingText), makeElement('p', 'facts', mealFacts(meal)), createSource(meal), actions);
 
-  if (meal.category === 'Own') {
-    actions.append(createButton('remove', 'מחיקה', () => removeOwnMeal(meal.id)));
+  const urgent = urgentFoods(meal);
+  if (urgent.length > 0) {
+    title.after(makeElement('p', 'rescues', `מציל: ${urgent.map((food) => food.name).join(', ')}`));
   }
-
-  body.append(
-    makeElement('p', 'category', CATEGORY_NAMES[meal.category] ?? meal.category),
-    title,
-    bar,
-    makeElement('p', 'have', `יש לכם ${total - missing.length} מתוך ${total} מצרכים`),
-    makeElement('p', 'missing', missingText),
-    actions
-  );
   if (isOpen) body.append(createRecipe(meal));
 
-  card.append(createPicture(meal), body);
+  const badge = makeElement('div', 'badge', `${matchPercent(meal)}%`);
+  badge.setAttribute('role', 'img');
+  badge.setAttribute('aria-label', `${matchPercent(meal)}% מהמצרכים יש לכם`);
+  card.append(createPicture(meal), badge, body);
   return card;
 }
 
-function statusText(list) {
-  if (loading) return 'טוען מתכונים...';
-  if (error) return error;
-  if (onlyFavorites && favorites.length === 0) return 'עוד אין מועדפים. לחצו על ☆ במתכון שאהבתם.';
-  if (onlyFavorites) return `מועדפים שמוצגים: ${list.length}`;
-  if (fridge.length === 0) return 'המקרר ריק. הוסיפו מצרך אחד לפחות כדי לקבל מתכונים.';
-  if (meals.length === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
-  return `נמצאו ${foundCount} מתכונים. מוצגים ${list.length}, עם הכי הרבה מצרכים מהמקרר`;
+// קבוצת תוצאות: כותרת, כרטיסים, וכפתור אם יש עוד
+function createGroup(group, meals) {
+  const section = makeElement('div', 'group');
+  section.id = `group-${group.id}`;
+  const shown = shownMeals(group, meals);
+  if (shown.length > 0) section.append(makeElement('h3', '', `${group.title} (${meals.length})`));
+  if (group.id === 'now' && meals.length === 0) {
+    section.append(makeElement('h3', '', group.title));
+    section.append(makeElement('p', '', 'אין עדיין מתכון שיש לכם בו הכול. הוסיפו מצרך, או סמנו למעלה מה תמיד יש אצלכם.'));
+  }
+
+  const cards = makeElement('div', 'cards');
+  cards.append(...shown.map(createCard));
+  section.append(cards);
+
+  if (shown.length < meals.length) {
+    const text = shown.length === 0 ? `להציג גם ${countText(meals.length)}, עם 3 מצרכים חסרים ויותר` : 'להציג עוד מתכונים';
+    section.append(createButton(`more-${group.id}`, 'show-more', text, () => showMore(group.id, shown.length)));
+  }
+  return section;
 }
 
-// הפונקציה היחידה שמציגה מידע בדף. קוראים לה אחרי כל שינוי ב-state
+// המתכונים שמוצגים מתוך קבוצה. המועדפים והמתכונים שלכם מוצגים תמיד
+function shownMeals(group, meals) {
+  return meals.filter((meal, i) => onlyFavorites || i < limits[group.id] || meal.category === 'Own');
+}
+
+function showMore(groupId, firstNew) {
+  limits[groupId] += PAGE_SIZE;
+  render();
+  // המקלדת ממשיכה מהמתכון החדש הראשון
+  document.querySelector(`#group-${groupId} .cards`).children[firstNew].querySelector('.open').focus({ preventScroll: true });
+}
+
+// "מתכון אחד" או "5 מתכונים"
+function countText(number) {
+  return number === 1 ? 'מתכון אחד' : `${number} מתכונים`;
+}
+
+// all = לפני הסינון, groups = אחרי הסינון, מחולקים לקבוצות
+function statusText(all, groups) {
+  const found = groups.now.length + groups.near.length + groups.far.length;
+  if (loading) return 'טוען מתכונים...';
+  if (onlyFavorites && favorites.length === 0) return 'עוד אין מועדפים. לחצו על ☆ במתכון שאהבתם.';
+  if (found === 0 && all.length > 0) return `לא נמצאו מתכונים שעוברים את הסינון שבחרתם. בלי הסינון יש ${all.length}.`;
+  if (onlyFavorites) return `מועדפים שמוצגים: ${found}`;
+  if (dishQuery !== '' && found === 0) return `לא נמצאו מתכונים בשם "${dishQuery}". נסו שם קצר יותר או מילה אחת.`;
+  if (dishQuery !== '') return `לחיפוש "${dishQuery}" נמצאו: ${countText(found)}`;
+  if (homeFoods().length === 0 && found > 0) return 'אלה המתכונים שהוספתם. לחצו על מצרך כדי לקבל עוד.';
+  if (homeFoods().length === 0) return 'המקרר ריק. לחצו על מצרך אחד לפחות כדי לקבל מתכונים.';
+  if (found === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
+  if (groups.now.length + groups.near.length === 0) return 'בכל המתכונים שנמצאו חסרים 3 מצרכים ויותר. נסו להוסיף מצרך.';
+  const now = groups.now.length > 0 ? `אפשר להכין עכשיו: ${countText(groups.now.length)}. ` : '';
+  const near = groups.near.length > 0 ? `חסר מצרך אחד או שניים: ${countText(groups.near.length)}.` : '';
+  return (now + near).trim();
+}
+
+// השורה שליד המקרר: כמה מתכונים אפשר להכין עכשיו
+function goResultsText(groups) {
+  if (loading) return 'טוען מתכונים...';
+  if (dishQuery !== '' || onlyFavorites) return 'לתוצאות ↓';
+  if (groups.now.length > 0) return `אפשר להכין עכשיו ${countText(groups.now.length)} ↓`;
+  if (groups.near.length > 0) return `חסר מצרך או שניים: ${countText(groups.near.length)} ↓`;
+  return 'עוד אין מתכון קרוב. הוסיפו מצרך';
+}
+
+function rescuedText() {
+  if (rescued.length === 0 || homeFoods().length === 0) return '';
+  const last = rescued[rescued.length - 1];
+  const total = rescued.length === 1 ? 'מצרך אחד' : `${rescued.length} מצרכים`;
+  return `הצלתם מהפח ${total}! האחרון: ${last}.`;
+}
+
+// הפונקציה היחידה שמציגה מידע בדף. קוראים לה אחרי כל שינוי ב-state.
+// היא מחשבת מה להציג, ושלוש הפונקציות שאחריה בונות כל אחת חלק אחד בדף
 function render() {
-  const focusedId = document.activeElement?.id; // איפה המשתמש עומד עכשיו
+  const focused = document.activeElement; // איפה המשתמש עומד עכשיו
+  const focusedArea = focused?.closest('section, header');
 
-  // סוגי המנות שיש להם מתכון. אם הסוג שנבחר נעלם, חוזרים ל"הכול"
-  const categories = [...new Set(allMeals().map((meal) => meal.category))];
-  if (!categories.includes(category)) category = 'all';
-  const list = visibleMeals();
+  const all = allMeals(); // לפני הסינון
+  const found = sortByMatch(all.filter(passesFilters)); // אחרי הסינון
+  const groups = splitToGroups(found);
 
-  // המקרר
-  fridgeList.replaceChildren(...fridge.map(createChip));
-  clearButton.hidden = fridge.length === 0;
-  noticeEl.textContent = notice;
+  renderFridge(groups);
+  renderFilters(all);
+  renderResults(all, found, groups);
+
+  // הכפתורים נבנו מחדש, אז מחזירים את הפוקוס למי שעובד עם המקלדת.
+  // אם הכפתור שנלחץ נעלם, הפוקוס עובר לכותרת של אותו אזור
+  if (!focusedArea) return;
+  const same = focused.isConnected ? focused : document.getElementById(focused.id);
+  same?.focus({ preventScroll: true });
+  if (document.activeElement !== same || same.closest('[hidden]')) focusedArea.querySelector('h1, h2').focus({ preventScroll: true });
+}
+
+function renderFridge(groups) {
+  // 16 מצרכים קבועים, ואחריהם מה שהוסיפו בכתיבה
+  const extraFoods = fridge.map((food) => food.name).filter((name) => !SHELF_FOODS.includes(name));
+  shelves.replaceChildren(...[...SHELF_FOODS, ...extraFoods].map(createFood));
+  shelves.classList.toggle('all', showAllFoods);
+  moreFoodsButton.textContent = showAllFoods ? 'פחות מצרכים' : 'עוד מצרכים';
+  moreFoodsButton.setAttribute('aria-expanded', String(showAllFoods));
+
+  setText(noticeEl, notice);
+  similarEl.replaceChildren(...similarFoods.map((name) => createButton(`similar-${name}`, '', `להוסיף ${name}`, () => addFoods(name))));
   foodNames.replaceChildren(...FOODS.map((food) => createOption(food.names[0], '')));
 
-  // הסינון
-  categorySelect.replaceChildren(
-    createOption('all', 'הכול'),
-    ...categories.map((name) => createOption(name, CATEGORY_NAMES[name] ?? name))
-  );
-  categorySelect.value = category;
+  pantryList.replaceChildren(...STAPLES.map(createStaple));
+  pantryTitle.textContent = pantry.length > 0 ? `מה תמיד יש אצלכם? (סימנתם ${pantry.length})` : 'מה תמיד יש אצלכם?';
+  pantryAllButton.textContent = hasAllStaples() ? 'לבטל את כל הסימונים' : 'לסמן הכול';
+  urgentList.replaceChildren(...fridge.map(createUrgent));
+  fridgeHelp.hidden = fridge.length === 0;
+  goResults.hidden = homeFoods().length === 0;
+  setText(goResults, goResultsText(groups));
+  basicsEl.textContent = BASIC_NAMES.join(', ');
+  favoritesButton.textContent = onlyFavorites ? 'לכל המתכונים' : `★ מועדפים (${favorites.length})`;
+  document.body.classList.toggle('connected', fridge.length > 0); // הכבל בציור מתחבר לצלחת
+}
 
-  // המועדפים, הסטטוס והסיכום
-  favoritesButton.textContent = onlyFavorites ? 'חזרה לכל המתכונים' : `⭐ מועדפים: ${favorites.length}`;
-  favoritesButton.setAttribute('aria-pressed', String(onlyFavorites));
-  statusEl.textContent = statusText(list);
-  statusEl.className = error ? 'error' : '';
-  summaryEl.textContent = list.length > 0 ? `התאמה ממוצעת למקרר: ${averageMatch(list)}%` : '';
-  ownMessageEl.textContent = ownMessage;
+function renderFilters(all) {
+  const mainLabels = LABELS.filter((label) => label.main);
+  const moreLabels = LABELS.filter((label) => !label.main);
+  const hiddenCount = moreLabels.filter((label) => labels.includes(label.id)).length + (category === 'all' ? 0 : 1) + (area === 'all' ? 0 : 1);
 
-  // הכרטיסים
-  results.replaceChildren(...list.map(createCard));
+  dishNames.replaceChildren(...[...ISRAELI_RECIPES, ...WEB_RECIPES].map((recipe) => createOption(recipe.name, '')));
+  clearDishButton.hidden = dishQuery === '';
+  levelFilters.replaceChildren(...LEVELS.map(createLevel));
+  mainFilters.replaceChildren(...mainLabels.map(createLabel));
+  moreFilters.replaceChildren(...moreLabels.map(createLabel));
+  moreTitle.textContent = hiddenCount > 0 ? `עוד (${hiddenCount})` : 'עוד';
+  fillSelect(categorySelect, all.map((meal) => meal.category), CATEGORY_NAMES, category);
+  fillSelect(areaSelect, all.map((meal) => meal.area ?? 'Unknown'), AREA_NAMES, area);
+  clearFiltersButton.hidden = !hasFilters();
+}
 
-  // הכפתורים נבנו מחדש, אז מחזירים את הפוקוס למי שעובד עם המקלדת
-  if (focusedId) document.getElementById(focusedId)?.focus();
+function renderResults(all, found, groups) {
+  const showError = error !== '' && !loading && !onlyFavorites;
+  resultsTitle.textContent = onlyFavorites ? 'המועדפים שלי' : 'מה אפשר לבשל';
+  setText(statusEl, showError ? `${error} ${statusText(all, groups)}` : statusText(all, groups));
+  statusEl.className = showError ? 'error' : '';
+  retryButton.hidden = !showError;
+
+  const close = [...groups.now, ...groups.near]; // מה שאפשר להכין, או כמעט
+  summaryEl.textContent = close.length > 0 && !loading ? `התאמה ממוצעת: ${averageMatch(close)}%` : '';
+  setText(rescuedEl, rescuedText());
+  setText(ownMessageEl, ownMessage);
+
+  // חסר לכם רק אחד
+  const suggestion = findSuggestion(found);
+  suggestionEl.hidden = suggestion === null;
+  suggestionTitle.textContent = suggestion?.title ?? '';
+  suggestionText.textContent = suggestion?.text ?? '';
+  suggestionButton.textContent = suggestion ? `יש לי ${suggestion.name}` : '';
+  suggestionButton.value = suggestion?.name ?? '';
+
+  // בזמן הטעינה מראים שישה כרטיסים אפורים, ואחריה את הקבוצות
+  if (loading && !onlyFavorites) {
+    const skeletons = makeElement('div', 'cards');
+    skeletons.append(...Array.from({ length: 6 }, createSkeleton));
+    results.replaceChildren(skeletons);
+    return;
+  }
+  const showEmptyNow = dishQuery === '' && !onlyFavorites && homeFoods().length > 0 && found.length > 0; // להסביר למה אין מה להכין עכשיו
+  const visible = RESULT_GROUPS.filter((group) => groups[group.id].length > 0 || (group.id === 'now' && showEmptyNow));
+  results.replaceChildren(...visible.map((group) => createGroup(group, groups[group.id])));
 }
 
 // ---------- אירועים ----------
 searchForm.addEventListener('submit', (event) => {
   event.preventDefault(); // בלי זה הדפדפן יטען את הדף מחדש
   addFoods(searchInput.value);
-  searchInput.value = '';
+  searchForm.reset(); // מנקה את השדה
+});
+
+moreFoodsButton.addEventListener('click', () => {
+  showAllFoods = !showAllFoods;
+  render();
 });
 
 clearButton.addEventListener('click', () => {
   fridge = [];
   notice = '';
+  similarFoods = [];
   saveList(FRIDGE_KEY, fridge);
-  loadMeals();
+  showRecipes();
 });
 
 categorySelect.addEventListener('change', () => {
@@ -497,10 +1051,39 @@ categorySelect.addEventListener('change', () => {
   render();
 });
 
+suggestionButton.addEventListener('click', (event) => {
+  if (event.detail > 1) return; // לחיצה כפולה לא תוסיף גם את ההצעה הבאה
+  addFoods(suggestionButton.value);
+});
+
+retryButton.addEventListener('click', loadRecipes);
+
+pantryAllButton.addEventListener('click', () => savePantry(hasAllStaples() ? [] : [...STAPLES]));
+
+dishForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (dishInput.value.trim() !== '') searchDish(dishInput.value);
+});
+
+clearDishButton.addEventListener('click', showRecipes);
+
+areaSelect.addEventListener('change', () => {
+  area = areaSelect.value;
+  render();
+});
+
+clearFiltersButton.addEventListener('click', () => {
+  clearFilters();
+  render();
+});
+
 favoritesButton.addEventListener('click', () => {
   onlyFavorites = !onlyFavorites;
-  category = 'all';
+  dishQuery = '';
+  dishForm.reset();
+  clearChoices();
   render();
+  if (onlyFavorites) resultsTitle.scrollIntoView(); // המועדפים נמצאים מתחת למקרר
 });
 
 ownForm.addEventListener('submit', (event) => {
@@ -508,12 +1091,5 @@ ownForm.addEventListener('submit', (event) => {
   addOwnMeal();
 });
 
-// שינוי בלשונית אחרת של האתר: קוראים שוב את מה שנשמר
-window.addEventListener('storage', () => {
-  fridge = loadFridge();
-  favorites = loadList(FAVORITES_KEY, isMeal);
-  ownMeals = loadList(OWN_KEY, isMeal);
-  loadMeals();
-});
-
-loadMeals();
+// הפעם הראשונה: המקרר השמור, ואם יש בו מצרכים גם המתכונים
+showRecipes();
