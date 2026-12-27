@@ -17,7 +17,7 @@ const QUICK_FILTERS = [
   { id: 'half-hour', text: "עד 30 דק'", test: (meal) => estimateMinutes(meal) <= 30 },
   { id: 'hour', text: 'עד שעה', test: (meal) => estimateMinutes(meal) <= 60 },
   { id: 'protein', text: 'הרבה חלבון', test: isHighProtein },
-  { id: 'low-fat', text: 'דל שומן', test: isLowFat },
+  { id: 'low-fat', text: 'מעט שומן', test: isLowFat },
   { id: 'light', text: 'קל יחסית', test: isLight },
 ];
 
@@ -297,7 +297,7 @@ function isHighProtein(meal) {
 function isLowFat(meal) {
   const isFried = /deep.?(fat|fry|fried)/i.test(meal.instructions ?? '');
   const hasFattyCut = meal.ingredients.some((item) => /thigh|leg|wing|drumstick/i.test(item.name)); // עוף עם עור
-  return !isFried && !hasFattyCut && gramsFrom(meal, FATTY_FOODS) <= 45; // שלוש כפות לכל המתכון
+  return !isFried && !hasFattyCut && gramsFrom(meal, FATTY_FOODS) <= 30; // שתי כפות לכל המתכון
 }
 
 function isLight(meal) {
@@ -603,7 +603,7 @@ function createCard(meal) {
   const estimates = [timeText(meal)];
   if (isHighProtein(meal)) estimates.push('הרבה חלבון');
   if (isLight(meal)) estimates.push('קל יחסית');
-  else if (isLowFat(meal)) estimates.push('דל שומן');
+  else if (isLowFat(meal)) estimates.push('מעט שומן');
 
   const actions = makeElement('div', 'card-actions');
   const isOpen = openMealId === meal.id;

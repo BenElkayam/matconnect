@@ -276,6 +276,22 @@ h1 {
   background: var(--tomato-dark);
 }
 
+.more details {
+  margin-top: 8px;
+}
+
+.more summary {
+  width: fit-content;
+  padding: 10px 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.more ul {
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+}
+
 /* ---------- הלוגו הגדול ---------- */
 .hero-art {
   flex: none;
@@ -672,6 +688,18 @@ footer a {
 
   .chip .chip-remove {
     width: 34px;
+  }
+
+  /* שורה אחת שגוללים הצידה, כדי שהמתכונים יופיעו מהר יותר */
+  #quick-filters {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding: 6px 16px;
+    overflow-x: auto;
+  }
+
+  .quick-filter {
+    flex: none;
   }
 
   .toolbar {
