@@ -469,7 +469,7 @@ const CATEGORY_NAMES = {
 // שמות המטבחים ב-TheMealDB
 const AREA_NAMES = {
   Algerian: 'אלג\'ירי', Argentina: 'ארגנטינאי', Australian: 'אוסטרלי', British: 'בריטי', Canadian: 'קנדי',
-  Chinese: 'סיני', Croatian: 'קרואטי', Egyptian: 'מצרי', Filipino: 'פיליפיני', France: 'צרפתי', Greek: 'יווני',
+  Chinese: 'סיני', Croatian: 'קרואטי', Egyptian: 'מצרי', Filipino: 'פיליפיני', France: 'צרפתי', Greek: 'יווני', Israeli: 'ישראלי', Lebanese: 'לבנוני',
   India: 'הודי', Irish: 'אירי', Italian: 'איטלקי', Jamaican: 'ג\'מייקני', Japanese: 'יפני', Kenyan: 'קנייתי',
   Malaysian: 'מלזי', Mexican: 'מקסיקני', Moroccan: 'מרוקאי', Netherlands: 'הולנדי', Norway: 'נורווגי', Polish: 'פולני',
   Portuguese: 'פורטוגלי', Russian: 'רוסי', 'Saudi Arabian': 'סעודי', Slovakia: 'סלובקי', Spanish: 'ספרדי', Syrian: 'סורי',
@@ -523,13 +523,14 @@ const GROUPS = {
 // כמה גרם יש בערך ביחידת מידה אחת (גרם, קילו ומ"ל נקראים ישר מהטקסט). הראשונה שמתאימה קובעת
 const GRAMS_PER_UNIT = [
   [/kilo|lit(re|er)/, 1000],
-  [/tsp|teaspoon/, 5],
-  [/tbs|tbls|tblsp|tablespoon/, 15],
-  [/pinch|dash|drizzle|sprig|clove/, 3],
+  [/tsp|teaspoon|כפית|כפיות/, 5],
+  [/tbs|tbls|tblsp|tablespoon|כף|כפות/, 15],
+  [/pinch|dash|drizzle|sprig|clove|קורט|שן|שיני/, 3],
   [/lbs?\b|pound/, 450],
   [/oz\b|ounce/, 28],
-  [/cup/, 200],
-  [/tins?\b|cans?\b|jar|pack/, 400],
+  [/cup|כוס/, 200],
+  [/tins?\b|cans?\b|jar|pack|קופס/, 400],
+  [/bunch|צרור/, 50],
 ];
 
 // ---------- האיקונים. 16 הראשונים מופיעים תמיד על המדפים של המקרר ----------
