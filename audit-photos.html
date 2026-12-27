@@ -8,7 +8,7 @@ async function find(q){const u='https://commons.wikimedia.org/w/api.php?origin=*
 const plain=(h)=>{const d=document.createElement('div');d.innerHTML=h??'';return d.textContent.trim().replace(/\s+/g,' ')};
 (async()=>{const p=new URLSearchParams(location.search);const only=p.get('ids')?.split(',');const n=+(p.get('n')??18),s=+(p.get('p')??0)*n;
  const rows=only?Q.filter(r=>only.includes(r[0])):Q.slice(s,s+n);const extra=p.get('q');const jobs=[];document.body.setAttribute('aria-hidden','true');const list=extra?extra.split('|').map(x=>['q:'+x,x]):rows;
- for(const [id,...qs] of list){const seen=new Set();let got=[];for(const q of qs){if(got.length>=8)break;for(const x of await find(q))if(!seen.has(x.title)&&got.length<8){seen.add(x.title);got.push(x)}}
+ for(const [id,...qs] of list){const seen=new Set();let got=[];const cap=p.get('set')==='2'?Math.ceil(8/qs.length):8;for(const q of qs){if(got.length>=8)break;let k=0;for(const x of await find(q))if(!seen.has(x.title)&&got.length<8&&k<cap){k++;seen.add(x.title);got.push(x)}}
   const row=document.createElement('div');row.className='r';row.append(id.replace(/^(il|web)-/,''));const d=document.createElement('div');got.forEach((x,i)=>{const sp=document.createElement('span');const im=new Image();jobs.push([im,x.imageinfo[0].thumburl]);im.alt='';const b=document.createElement('i');b.textContent=i+1;b.setAttribute('aria-hidden','true');sp.append(im,b);d.append(sp)});row.append(d);document.body.append(row)}
  const load=(im,u)=>new Promise(ok=>{im.onload=()=>ok(true);im.onerror=()=>ok(false);im.src=u});
  const work=async()=>{while(jobs.length){const [im,u]=jobs.shift();for(let t=0;t<9;t++){if(await load(im,u+(t?'?r='+t:'')))break;await new Promise(r=>setTimeout(r,1200+t*600))}}};
