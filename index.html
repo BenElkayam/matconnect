@@ -25,7 +25,7 @@
 
         <section class="fridge" aria-labelledby="fridge-title">
           <form id="search-form">
-            <h2 id="fridge-title"><label for="search-input">מה יש במקרר?</label></h2>
+            <h2 id="fridge-title" tabindex="-1"><label for="search-input">מה יש במקרר?</label></h2>
             <p id="search-hint">כתבו מצרכים עם פסיק ביניהם, למשל: ביצים, עגבניות, בצל</p>
             <div class="search-row">
               <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200" aria-describedby="search-hint">
@@ -64,7 +64,7 @@
   <main class="wrap">
     <section class="toolbar" aria-labelledby="results-title">
       <div>
-        <h2 id="results-title">מה אפשר לבשל</h2>
+        <h2 id="results-title" tabindex="-1">מה אפשר לבשל</h2>
         <p id="status" role="status"></p>
         <p id="summary"></p>
       </div>
@@ -73,7 +73,7 @@
           <label for="category">סוג המנה</label>
           <select id="category"></select>
         </div>
-        <button id="favorites-button" type="button" aria-pressed="false"></button>
+        <button id="favorites-button" type="button"></button>
       </div>
     </section>
 

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit2</title><script src="foods.js"></script><pre id="out" style="white-space:pre-wrap">working</pre><script>
+const API='https://www.themealdb.com/api/json/v1/1/';
+(async()=>{const o=[];let bytes=0;const t0=performance.now();
+const L=[...'abcdefghijklmnopqrstuvwxyz0123456789'];
+const R=await Promise.all(L.map(async l=>{const t=await (await fetch(API+'search.php?f='+l)).text();bytes+=t.length;return [l,(JSON.parse(t).meals||[])]}));
+o.push('ms '+Math.round(performance.now()-t0)+' chars '+bytes+' digits: '+R.filter(([l,m])=>/\d/.test(l)).map(([l,m])=>l+':'+m.length).join(' '));
+const M=R.flatMap(x=>x[1]);o.push('meals '+M.length+' unique '+new Set(M.map(m=>m.idMeal)).size);
+const cnt=(f)=>Object.entries(M.reduce((s,m)=>{const k=f(m);s[k]=(s[k]||0)+1;return s},{})).sort((a,b)=>b[1]-a[1]).map(x=>x.join('=')).join(', ');
+o.push('AREA '+cnt(m=>m.strArea));o.push('CAT '+cnt(m=>m.strCategory));
+const RX=/(\d+)(?:\s*(?:-|–|—|to|or)\s*(\d+))?\s*-?\s*(minutes?|mins?|hours?|hrs?)\b/gi;
+let none=0;const ex=[];
+M.forEach((m,i)=>{const s=m.strInstructions||'';const h=[...s.matchAll(RX)];if(!h.length){none++;}
+if(i%18===5)ex.push('* '+m.strMeal+' ['+s.length+'] '+(h.length?h.map(x=>'«'+s.slice(Math.max(0,x.index-32),x.index+x[0].length+14).replace(/\s+/g,' ')+'»').join(' '):'NONE '+s.slice(0,80).replace(/\s+/g,' ')))});
+o.push('no time '+none);
+const other=M.filter(m=>/half an hour|an hour|one hour|overnight|two hours|ten minutes|five minutes/i.test(m.strInstructions||'')).length;o.push('word times '+other);
+o.push(...ex);
+document.querySelector('#out').textContent='DONE '+o.join('\n');})()
+</script></html>
