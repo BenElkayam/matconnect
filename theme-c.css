@@ -1,1 +1,1 @@
-:root { --page: #cfe6ee; --page-text: #21312b; --frame: #ffffff; --door: #ffffff; --white-edge: #9cc7d6; --egg-edge: #9cc7d6; } .fridge { box-shadow: 0 0 0 3px #8db8c7; } .open-door { box-shadow: 0 0 0 3px #8db8c7; } .door { box-shadow: 0 0 0 3px #8db8c7; }
+:root { --page: #cfe6ee; --page-text: #21312b; --frame: #8db8c7; --door: #a9cdd9; --egg-edge: #9cc7d6; }

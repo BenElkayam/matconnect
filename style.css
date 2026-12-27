@@ -144,7 +144,7 @@ h1 {
 
 .hero-row {
   display: flex;
-  margin-top: 22px;
+  margin-top: 26px;
 }
 
 /* ---------- המקרר ---------- */
@@ -181,8 +181,9 @@ h1 {
   height: 94px;
   margin-bottom: 10px;
   padding: 0 2px 4px;
-  border: 0;
-  border-radius: 18px 18px 0 0;
+  border: 3px solid var(--white); /* רווח קטן בין שני מצרכים מסומנים */
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
   background: none;
   color: var(--ink);
   font-size: 0.95rem;
@@ -208,9 +209,9 @@ h1 {
   content: '✓ ' / '';
 }
 
+/* מצרך שעומד להתקלקל: מסגרת אדומה */
 .food.urgent {
-  background: var(--tomato);
-  color: var(--white);
+  border-color: var(--tomato);
 }
 
 /* המגירה */
@@ -312,11 +313,12 @@ summary {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 330px;
+  width: 270px;
+  margin: 18px 0;
   border: 14px solid var(--door);
   border-radius: 44px 10px 10px 44px;
   background: var(--glass);
-  transform: perspective(900px) rotateY(24deg);
+  transform: perspective(1100px) rotateY(20deg);
   transform-origin: right;
 }
 
