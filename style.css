@@ -54,6 +54,7 @@ h2 {
 
 h2 {
   font-size: 1.7rem;
+  scroll-margin-top: 16px;
 }
 
 .wrap {
@@ -110,6 +111,13 @@ label {
   box-shadow: 0 0 0 3px var(--white);
 }
 
+/* כותרת מקבלת פוקוס רק מהקוד, ואי אפשר ללחוץ עליה, לכן אין לה טבעת */
+h1:focus-visible,
+h2:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* ---------- החלק העליון ---------- */
 .hero {
   overflow: clip; /* הדלת הפתוחה לא יוצאת מהמסך */
@@ -129,6 +137,7 @@ header img {
 }
 
 h1 {
+  white-space: nowrap;
   font-size: 2.3rem;
   letter-spacing: -0.01em;
   text-align: right; /* אנגלית בתוך דף בעברית: הטקסט משמאל לימין, אבל צמוד לימין */
@@ -136,6 +145,7 @@ h1 {
 
 #favorites-button {
   margin-inline-start: auto; /* דוחף את הכפתור לקצה השני */
+  white-space: nowrap;
   border-color: var(--page-text);
   background: none;
   color: var(--page-text);
@@ -516,7 +526,7 @@ summary {
 .badge {
   position: absolute;
   top: 178px;
-  inset-inline-end: 18px;
+  left: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -536,7 +546,7 @@ summary {
 
 .card h3 {
   margin: 0 0 8px;
-  padding-inline-end: 84px; /* מקום לאחוז */
+  padding-left: 88px; /* מקום לאחוז, שנמצא תמיד בצד שמאל */
   font-family: var(--title-font);
   font-size: 1.35rem;
   font-weight: 600;
@@ -748,7 +758,11 @@ footer a {
   }
 
   h1 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
+  }
+
+  #favorites-button {
+    padding-inline: 12px;
   }
 
   .hero-row {
