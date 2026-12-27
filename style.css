@@ -11,6 +11,18 @@
   --line: #e3d8d2;
   --soft: #f7f2ee;
   --white: #ffffff;
+  /* החלק העליון. כדי להחליף צבע רקע משנים רק כאן */
+  --hero: #14573f;
+  --hero-text: #ffffff;
+  --hero-title: #ffffff;
+  --hero-hover: #0c3a2a;
+  --field-line: #ffffff;
+  --chip: #ffffff;
+  --egg-edge: #0c3a2a;
+  --plug: #c8311b;
+  --cable: #0c3a2a;
+  --own: #f7f2ee;
+  --own-text: #2b1712;
   --radius: 24px;
   --title-font: 'Fredoka', 'Rubik', 'Arial Hebrew', Arial, sans-serif;
 }
@@ -107,8 +119,8 @@ label {
 /* ---------- החלק העליון ---------- */
 .hero {
   overflow: hidden;
-  background: var(--tomato);
-  color: var(--white);
+  background: var(--hero);
+  color: var(--hero-text);
 }
 
 .hero-row {
@@ -123,6 +135,7 @@ label {
 }
 
 h1 {
+  color: var(--hero-title);
   font-size: clamp(3rem, 8vw, 6rem);
   letter-spacing: -0.02em;
   text-align: right; /* אנגלית בתוך דף בעברית: הטקסט משמאל לימין, אבל צמוד לימין */
@@ -150,6 +163,7 @@ h1 {
   display: flex;
   gap: 8px;
   padding: 8px;
+  border: 2px solid var(--field-line);
   border-radius: 999px;
   background: var(--white);
 }
@@ -202,7 +216,7 @@ h1 {
   align-items: center;
   padding-inline-start: 18px;
   border-radius: 999px;
-  background: var(--white);
+  background: var(--chip);
   color: var(--ink);
   font-weight: 700;
 }
@@ -250,7 +264,7 @@ h1 {
   padding-inline: 0;
   border: 0;
   background: none;
-  color: var(--white);
+  color: var(--hero-text);
   text-decoration: underline;
 }
 
@@ -267,13 +281,13 @@ h1 {
 }
 
 .quick-filter {
-  border-color: var(--white);
+  border-color: var(--hero-text);
   background: none;
-  color: var(--white);
+  color: var(--hero-text);
 }
 
 .quick-filter:hover {
-  background: var(--tomato-dark);
+  background: var(--hero-hover);
 }
 
 .more details {
@@ -300,16 +314,16 @@ h1 {
   margin-top: 28px;
 }
 
-.egg-shadow { fill: var(--tomato-dark); }
+.egg-shadow { fill: var(--egg-edge); }
 .egg-white { fill: var(--white); }
 .yolk { fill: var(--yolk); }
 .yolk-shade { fill: var(--yolk-dark); }
 .shine { fill: none; stroke: var(--white); stroke-width: 14; stroke-linecap: round; opacity: 0.85; }
 .slot { fill: #5b2313; }
 .fork { fill: none; stroke: #dfe7e6; stroke-width: 18; stroke-linecap: round; }
-.plug-body { fill: var(--herb); }
-.plug-lines { stroke: #8fce6b; stroke-width: 9; stroke-linecap: round; }
-.cable { stroke: var(--herb-dark); stroke-width: 20; }
+.plug-body { fill: var(--plug); }
+.plug-lines { stroke: var(--yolk); stroke-width: 9; stroke-linecap: round; }
+.cable { stroke: var(--cable); stroke-width: 20; }
 
 /* בלי מצרכים המזלג מנותק, ועם מצרכים הוא עולה ונכנס לשקע */
 .plug {
@@ -557,8 +571,8 @@ a {
 /* ---------- המתכון שלי ---------- */
 .own {
   padding: 64px 0;
-  background: var(--herb);
-  color: var(--white);
+  background: var(--own);
+  color: var(--own-text);
 }
 
 .own-row {
@@ -670,7 +684,12 @@ footer a {
   .search-row {
     flex-direction: column;
     padding: 0;
+    border: 0;
     background: none;
+  }
+
+  .search-row input {
+    border: 2px solid var(--field-line);
   }
 
   #fridge-list {
