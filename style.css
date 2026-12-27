@@ -1,28 +1,23 @@
-/* הצבעים מגיעים מהלוגו: שקשוקה עם ביצת עין */
+/* הצבעים. כדי להחליף את הרקע משנים רק את --page ואת השורות שמתחתיו */
 :root {
+  --page: #14573f;
+  --page-text: #ffffff;
+  --frame: #0c3a2a; /* גוף המקרר */
+  --door: #1f7355;
+  --egg-edge: #0c3a2a;
+
   --tomato: #c8311b;
   --tomato-dark: #9f2412;
   --yolk: #ffc23d;
   --yolk-dark: #f29a1f;
   --herb: #14573f;
   --herb-dark: #0c3a2a;
-  --ink: #2b1712;
-  --muted: #6b534b;
-  --line: #e3d8d2;
-  --soft: #f7f2ee;
+  --ink: #21312b;
+  --muted: #55665f;
+  --line: #d5e0dc;
+  --soft: #f2f7f5;
+  --glass: #e4f0f3; /* המדפים והמגירה */
   --white: #ffffff;
-  /* החלק העליון. כדי להחליף צבע רקע משנים רק כאן */
-  --hero: #14573f;
-  --hero-text: #ffffff;
-  --hero-title: #ffffff;
-  --hero-hover: #0c3a2a;
-  --field-line: #ffffff;
-  --chip: #ffffff;
-  --egg-edge: #0c3a2a;
-  --plug: #c8311b;
-  --cable: #0c3a2a;
-  --own: #f7f2ee;
-  --own-text: #2b1712;
   --radius: 24px;
   --title-font: 'Fredoka', 'Rubik', 'Arial Hebrew', Arial, sans-serif;
 }
@@ -59,7 +54,7 @@ h2 {
 }
 
 h2 {
-  font-size: 1.9rem;
+  font-size: 1.7rem;
 }
 
 .wrap {
@@ -89,7 +84,7 @@ button {
 }
 
 button:hover {
-  background: #e8f1ec;
+  background: var(--soft);
 }
 
 input,
@@ -98,7 +93,7 @@ textarea {
   width: 100%;
   min-height: 48px;
   padding: 10px 16px;
-  border: 2px solid #8a7168;
+  border: 2px solid #6f8079;
   border-radius: 16px;
   background: var(--white);
 }
@@ -118,145 +113,143 @@ label {
 
 /* ---------- החלק העליון ---------- */
 .hero {
-  overflow: hidden;
-  background: var(--hero);
-  color: var(--hero-text);
+  overflow: hidden; /* הדלת הפתוחה לא יוצאת מהמסך */
+  padding: 20px 0 44px;
+  background: var(--page);
+  color: var(--page-text);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+header img {
+  border-radius: 16px;
+}
+
+h1 {
+  font-size: 2.3rem;
+  letter-spacing: -0.01em;
+  text-align: right; /* אנגלית בתוך דף בעברית: הטקסט משמאל לימין, אבל צמוד לימין */
+}
+
+#favorites-button {
+  margin-inline-start: auto; /* דוחף את הכפתור לקצה השני */
+  border-color: var(--page-text);
+  background: none;
+  color: var(--page-text);
 }
 
 .hero-row {
   display: flex;
-  gap: 48px;
+  margin-top: 22px;
 }
 
-.hero-main {
+/* ---------- המקרר ---------- */
+.fridge {
+  position: relative; /* הדלת מונחת מעל המקרר */
   flex: 1;
   min-width: 0;
-  padding: 44px 0 52px;
+  padding: 26px 30px 24px;
+  border: 14px solid var(--frame);
+  border-radius: 44px;
+  background: var(--white);
+  color: var(--ink);
+  perspective: 1600px; /* עומק, כדי שהדלת תיראה כמו דלת */
 }
 
-h1 {
-  color: var(--hero-title);
-  font-size: clamp(3rem, 8vw, 6rem);
-  letter-spacing: -0.02em;
-  text-align: right; /* אנגלית בתוך דף בעברית: הטקסט משמאל לימין, אבל צמוד לימין */
+.fridge h2 {
+  font-size: 2.2rem;
 }
 
-.tagline {
-  margin-top: 6px;
-  font-size: 1.25rem;
+/* כל שורה בגובה 104px, והרקע מצייר מדף מתחת לכל שורה */
+#shelves {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  background: repeating-linear-gradient(transparent 0 94px, var(--glass) 94px 102px, transparent 102px 104px);
 }
 
-.fridge {
-  margin-top: 36px;
+.food {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 12.5%; /* שמונה מצרכים במדף */
+  height: 94px;
+  margin-bottom: 10px;
+  padding: 0 2px 4px;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.2;
 }
 
-.fridge label {
-  margin: 0;
-  font-weight: inherit;
+.food:hover {
+  background: var(--soft);
 }
 
-#search-hint {
-  margin: 6px 0 12px;
+.food-icon {
+  font-size: 2.6rem;
+  line-height: 1.15;
+}
+
+/* מצרך שיש בבית: רקע צהוב ו-✓ ליד השם, כדי שלא יסתמכו רק על הצבע */
+.food[aria-pressed='true'] {
+  background: var(--yolk);
+  font-weight: 700;
+}
+
+.food[aria-pressed='true'] span:last-child::before {
+  content: '✓ ' / '';
+}
+
+.food.urgent {
+  background: var(--tomato);
+  color: var(--white);
+}
+
+/* המגירה */
+#search-form {
+  margin-top: 14px;
+  padding: 14px 18px 18px;
+  border-radius: 22px;
+  background: var(--glass);
 }
 
 .search-row {
   display: flex;
   gap: 8px;
-  padding: 8px;
-  border: 2px solid var(--field-line);
-  border-radius: 999px;
-  background: var(--white);
-}
-
-.search-row input {
-  flex: 1;
-  min-width: 0;
-  min-height: 56px;
-  padding: 8px 22px;
-  border: 0;
-  border-radius: 999px;
-  color: var(--ink);
-  font-size: 1.15rem;
 }
 
 .search-row button {
-  padding: 8px 28px;
-  border-color: var(--yolk);
-  background: var(--yolk);
-  color: var(--ink);
-  font-size: 1.1rem;
-  font-weight: 700;
+  flex: none;
+  border-color: var(--herb);
+  background: var(--herb);
+  color: var(--white);
 }
 
 .search-row button:hover {
-  border-color: var(--yolk-dark);
-  background: var(--yolk-dark);
+  background: var(--herb-dark);
 }
 
 #notice:not(:empty) {
   margin-top: 12px;
-  padding: 10px 18px;
-  border-radius: 16px;
-  background: var(--white);
   color: var(--tomato-dark);
   font-weight: 500;
-}
-
-#fridge-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  display: flex;
-  align-items: center;
-  padding-inline-start: 18px;
-  border-radius: 999px;
-  background: var(--chip);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.chip button {
-  border: 0;
-  background: none;
-  color: var(--tomato-dark);
-}
-
-.chip button:hover {
-  text-decoration: underline;
-}
-
-.chip .chip-urgent {
-  padding: 8px 12px;
-}
-
-.chip .chip-remove {
-  width: 44px;
-  padding: 0;
-  font-size: 1.4rem;
-}
-
-/* מצרך שעומד להתקלקל */
-.chip.urgent {
-  background: var(--yolk);
-}
-
-.chip.urgent button {
-  color: var(--ink);
 }
 
 #fridge-help {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 4px 24px;
-  margin-top: 12px;
+  gap: 0 24px;
+  margin-top: 10px;
 }
 
 .link-button,
@@ -264,54 +257,71 @@ h1 {
   padding-inline: 0;
   border: 0;
   background: none;
-  color: var(--hero-text);
+  color: var(--ink);
   text-decoration: underline;
 }
 
-/* ---------- סינון מהיר ---------- */
-.more {
-  margin-top: 16px;
-}
-
-#quick-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.quick-filter {
-  border-color: var(--hero-text);
-  background: none;
-  color: var(--hero-text);
-}
-
-.quick-filter:hover {
-  background: var(--hero-hover);
-}
-
-.more details {
-  margin-top: 8px;
-}
-
-.more summary {
+summary {
   width: fit-content;
   padding: 10px 0;
+  font-weight: 500;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.more ul {
-  margin: 0 0 8px;
-  padding-inline-start: 20px;
+/* הדלת הסגורה: נפתחת פעם אחת, ולא חוסמת לחיצות */
+.door {
+  position: absolute;
+  inset: -14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44px;
+  background: var(--door);
+  transform-origin: left;
+  backface-visibility: hidden;
+  pointer-events: none;
+  animation: open-door 0.9s 0.35s ease-in forwards;
 }
 
-/* ---------- הלוגו הגדול ---------- */
-.hero-art {
+.door img {
+  border-radius: 34px;
+}
+
+/* הידית */
+.door::after {
+  content: '';
+  position: absolute;
+  right: 34px;
+  width: 14px;
+  height: 130px;
+  border-radius: 999px;
+  background: var(--yolk);
+}
+
+@keyframes open-door {
+  to {
+    transform: rotateY(-100deg);
+    visibility: hidden;
+  }
+}
+
+/* הצד הפנימי של הדלת הפתוחה, במסך רחב */
+.open-door {
   flex: none;
-  align-self: flex-end;
-  width: 380px;
-  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 330px;
+  border: 14px solid var(--door);
+  border-radius: 44px 10px 10px 44px;
+  background: var(--glass);
+  transform: perspective(900px) rotateY(24deg);
+  transform-origin: right;
+}
+
+.hero-art {
+  width: 200px;
 }
 
 .egg-shadow { fill: var(--egg-edge); }
@@ -320,10 +330,10 @@ h1 {
 .yolk-shade { fill: var(--yolk-dark); }
 .shine { fill: none; stroke: var(--white); stroke-width: 14; stroke-linecap: round; opacity: 0.85; }
 .slot { fill: #5b2313; }
-.fork { fill: none; stroke: #dfe7e6; stroke-width: 18; stroke-linecap: round; }
-.plug-body { fill: var(--plug); }
+.fork { fill: none; stroke: #b9c9c6; stroke-width: 18; stroke-linecap: round; }
+.plug-body { fill: var(--tomato); }
 .plug-lines { stroke: var(--yolk); stroke-width: 9; stroke-linecap: round; }
-.cable { stroke: var(--cable); stroke-width: 20; }
+.cable { stroke: var(--herb-dark); stroke-width: 20; }
 
 /* בלי מצרכים המזלג מנותק, ועם מצרכים הוא עולה ונכנס לשקע */
 .plug {
@@ -335,18 +345,67 @@ h1 {
   transform: none;
 }
 
-/* ---------- סטטוס וסינון ---------- */
-.toolbar {
+/* ---------- השאלות ---------- */
+.questions {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding: 44px 0 20px;
+  gap: 20px 56px;
+  padding: 32px 0 8px;
+}
+
+.question h2 {
+  margin-bottom: 10px;
+  font-size: 1.35rem;
+}
+
+.question h3 {
+  margin-top: 18px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-button {
+  border-color: #6f8079;
+  color: var(--ink);
+}
+
+.filter-button[aria-pressed='true'],
+.fav[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--yolk);
+  color: var(--ink);
+}
+
+.selects {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.filter {
+  width: 200px;
+}
+
+.rules {
+  max-width: 60ch;
+  margin: 6px 0;
+  padding-inline-start: 20px;
+}
+
+/* ---------- התוצאות ---------- */
+.results-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 26px 0 16px;
 }
 
 #status {
-  margin-top: 4px;
   font-size: 1.1rem;
 }
 
@@ -362,28 +421,6 @@ h1 {
   color: var(--muted);
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.filter {
-  width: 160px;
-}
-
-#favorites-button {
-  min-height: 48px;
-}
-
-.quick-filter[aria-pressed='true'],
-.fav[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--yolk);
-  color: var(--ink);
-}
-
 #rescued:not(:empty) {
   margin-bottom: 16px;
   color: var(--herb);
@@ -391,31 +428,20 @@ h1 {
   font-weight: 700;
 }
 
-/* ---------- חסר לכם רק אחד ---------- */
+/* חסר לכם רק אחד */
 #suggestion {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: 24px;
-  padding: 18px 28px;
-  border-radius: var(--radius);
-  background: var(--yolk);
-}
-
-#suggestion h2 {
-  font-size: 1.45rem;
+  gap: 8px 20px;
+  margin-bottom: 20px;
+  padding: 10px 12px 10px 20px;
+  border-radius: 999px;
+  background: #fff0c9;
 }
 
 #suggestion button {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--white);
-}
-
-#suggestion button:hover {
-  background: var(--herb-dark);
+  margin-inline-start: auto;
 }
 
 /* ---------- הכרטיסים ---------- */
@@ -445,7 +471,7 @@ h1 {
 }
 
 .no-image {
-  background: var(--tomato) url('icon.svg') center / 130px no-repeat;
+  background: var(--glass) url('icon.svg') center / 110px no-repeat;
 }
 
 /* האחוז: חלמון עם חלבון סביבו, כמו בלוגו */
@@ -470,12 +496,9 @@ h1 {
   padding: 20px 20px 22px;
 }
 
-.category {
-  color: var(--muted);
-}
-
 .card h3 {
-  margin: 2px 0 10px;
+  margin: 0 0 8px;
+  padding-inline-end: 84px; /* מקום לאחוז */
   font-family: var(--title-font);
   font-size: 1.35rem;
   font-weight: 600;
@@ -497,12 +520,11 @@ h1 {
 }
 
 .missing {
-  margin: 2px 0 16px;
   color: var(--muted);
 }
 
-.estimates {
-  margin: -8px 0 16px;
+.facts {
+  margin-bottom: 16px;
   color: var(--herb);
   font-weight: 500;
 }
@@ -517,6 +539,16 @@ h1 {
 .open:hover {
   background: var(--herb);
   color: var(--white);
+}
+
+.open {
+  flex: 1;
+}
+
+.fav {
+  width: 48px;
+  padding: 0;
+  font-size: 1.3rem;
 }
 
 .open:hover {
@@ -547,7 +579,7 @@ a {
 /* ---------- כרטיסי טעינה ---------- */
 .skeleton-image,
 .skeleton-line {
-  background: #e6dbd4;
+  background: #d9e5e1;
   animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
@@ -571,8 +603,7 @@ a {
 /* ---------- המתכון שלי ---------- */
 .own {
   padding: 64px 0;
-  background: var(--own);
-  color: var(--own-text);
+  background: var(--soft);
 }
 
 .own-row {
@@ -639,103 +670,91 @@ footer a {
 }
 
 /* ---------- טאבלט ---------- */
-@media (max-width: 960px) {
-  .card {
-    width: calc((100% - 24px) / 2);
+@media (max-width: 1000px) {
+  .open-door {
+    display: none;
   }
 
-  .hero-art {
-    width: 260px;
+  .card {
+    width: calc((100% - 24px) / 2);
   }
 }
 
 /* ---------- טלפון ---------- */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .wrap {
     padding: 0 16px;
   }
 
   .hero {
-    position: relative;
+    padding: 12px 0 22px;
   }
 
-  /* הלוגו עובר לפינה, ליד השם */
-  .hero-art {
-    position: absolute;
-    top: 0;
-    left: 8px;
-    width: min(88px, 22vw);
-    margin-top: 14px;
+  header {
+    gap: 10px;
+  }
+
+  header img {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  header p {
+    display: none; /* השם והשאלה הראשונה מספיקים */
   }
 
   h1 {
-    font-size: clamp(2.1rem, 11vw, 2.65rem);
+    font-size: 1.6rem;
   }
 
-  .hero-main {
-    padding: 24px 0 32px;
+  .hero-row {
+    margin-top: 12px;
+    padding: 0 8px;
   }
 
-  .tagline {
-    max-width: 15em;
-    font-size: 1.1rem;
+  .fridge {
+    padding: 14px 12px 10px;
+    border-width: 8px;
+    border-radius: 30px;
   }
 
-  .search-row {
-    flex-direction: column;
-    padding: 0;
-    border: 0;
-    background: none;
+  .fridge h2 {
+    font-size: 1.6rem;
   }
 
-  .search-row input {
-    border: 2px solid var(--field-line);
+  .food {
+    width: 25%; /* ארבעה מצרכים במדף */
+    font-size: 0.88rem;
   }
 
-  #fridge-list {
-    gap: 8px;
+  .food-icon {
+    font-size: 2.3rem;
   }
 
-  .chip {
-    padding-inline-start: 14px;
-    font-size: 0.95rem;
+  #search-form {
+    margin-top: 6px;
+    padding: 10px 12px 12px;
   }
 
-  .chip .chip-urgent {
-    padding: 8px;
+  .questions {
+    padding-top: 20px;
   }
 
-  .chip .chip-remove {
-    width: 34px;
+  .question h2 {
+    font-size: 1.2rem;
   }
 
-  /* שורה אחת שגוללים הצידה, כדי שהמתכונים יופיעו מהר יותר */
-  #quick-filters {
-    flex-wrap: nowrap;
-    margin-inline: -16px;
-    padding: 6px 16px;
-    overflow-x: auto;
+  .filter-button {
+    padding-inline: 13px;
   }
 
-  .quick-filter {
-    flex: none;
-  }
-
-  .toolbar {
-    padding-top: 32px;
-  }
-
-  .tools,
   .card {
     width: 100%;
   }
 
-  .filter {
-    flex: 1 1 40%;
-  }
-
   #suggestion {
-    padding: 18px 20px;
+    border-radius: 20px;
   }
 
   .own {
@@ -758,6 +777,10 @@ footer a {
 
 /* מי שביקש במחשב או בטלפון פחות תנועה, לא יראה אנימציות */
 @media (prefers-reduced-motion: reduce) {
+  .door {
+    display: none;
+  }
+
   .plug,
   .skeleton-image,
   .skeleton-line {

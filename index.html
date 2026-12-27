@@ -16,97 +16,117 @@
 </head>
 <body>
   <div class="hero">
-    <div class="wrap hero-row">
-      <div class="hero-main">
-        <header>
-          <h1 lang="en" dir="ltr">MatConnect</h1>
-          <p class="tagline">מתכונקט: מחברים את מה שיש במקרר למתכון</p>
-        </header>
-
-        <section class="fridge" aria-labelledby="fridge-title">
-          <form id="search-form">
-            <h2 id="fridge-title" tabindex="-1"><label for="search-input">מה יש במקרר?</label></h2>
-            <p id="search-hint">כתבו מצרכים עם פסיק ביניהם, למשל: ביצים, עגבניות, בצל</p>
-            <div class="search-row">
-              <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200" aria-describedby="search-hint">
-              <button type="submit">מצאו לי מתכונים</button>
-            </div>
-            <datalist id="food-names"></datalist>
-          </form>
-          <p id="notice" role="alert"></p>
-          <ul id="fridge-list"></ul>
-          <div id="fridge-help">
-            <p>משהו עומד להתקלקל? לחצו לידו "הצל אותי", והמתכונים שלו יעלו לראש.</p>
-            <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
-          </div>
-          <div class="more" role="group" aria-labelledby="more-title">
-            <p id="more-title">רוצים לדייק? (לא חובה)</p>
-            <div id="quick-filters"></div>
-            <details>
-              <summary>איך זה מחושב?</summary>
-              <ul>
-                <li>זמן: כל הזמנים שכתובים בהוראות, ועוד 10 דקות להכנות.</li>
-                <li>הרבה חלבון: לפחות 400 גרם בשר, דג, קטניות, טופו או ביצים בכל המתכון.</li>
-                <li>מעט שומן: עד 2 כפות שמן, חמאה או מצרך שמן אחר בכל המתכון, ובלי טיגון עמוק.</li>
-                <li>קל יחסית: מעט שומן, ועד 250 גרם סוכר, קמח, אורז או פחמימה אחרת.</li>
-              </ul>
-              <p>אלה הערכות לפי הטקסט של המתכון, ולא ייעוץ תזונתי.</p>
-            </details>
-          </div>
-        </section>
+    <header class="wrap">
+      <img src="icon.svg" alt="" width="56" height="56">
+      <div>
+        <h1 lang="en" dir="ltr" tabindex="-1">MatConnect</h1>
+        <p>מתכונקט: ממה שיש במקרר למתכון</p>
       </div>
+      <button id="favorites-button" type="button"></button>
+    </header>
 
-      <!-- הלוגו: ביצת עין שהיא גם שקע. כשיש מצרכים, המזלג מתחבר אליה (המחלקה connected ב-CSS) -->
-      <svg class="hero-art" viewBox="0 0 400 500" aria-hidden="true">
-        <path class="egg-shadow" d="M200 40C262 30 322 62 342 116C356 154 394 174 386 230C378 284 334 296 292 326C248 358 188 366 144 336C106 310 56 314 32 266C8 218 34 180 50 140C70 90 128 52 200 40Z"/>
-        <path class="egg-white" d="M200 26C262 16 322 48 342 102C356 140 394 160 386 216C378 270 334 282 292 312C248 344 188 352 144 322C106 296 56 300 32 252C8 204 34 166 50 126C70 76 128 38 200 26Z"/>
-        <circle class="yolk" cx="204" cy="184" r="98"/>
-        <path class="yolk-shade" d="M116 226a98 98 0 0 0 176 0a110 110 0 0 1-176 0z"/>
-        <path class="shine" d="M136 152q14-38 50-46"/>
-        <rect class="slot" x="164" y="152" width="22" height="58" rx="11"/>
-        <rect class="slot" x="222" y="152" width="22" height="58" rx="11"/>
-        <g class="plug">
-          <path class="fork" d="M175 200v96a29 29 0 0 0 58 0v-96M204 326v30"/>
-          <rect class="plug-body" x="162" y="346" width="84" height="104" rx="24"/>
-          <path class="plug-lines" d="M184 382h40M184 408h40"/>
-          <path class="cable" d="M204 450v150"/>
-        </g>
-      </svg>
+    <div class="wrap hero-row">
+      <section class="fridge" aria-labelledby="fridge-title">
+        <h2 id="fridge-title" tabindex="-1">מה יש במקרר?</h2>
+        <div id="shelves"></div>
+
+        <!-- המגירה: מצרך שלא מופיע על המדפים -->
+        <form id="search-form">
+          <label for="search-input">יש עוד משהו? כתבו, עם פסיק בין המצרכים</label>
+          <div class="search-row">
+            <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200">
+            <button type="submit">הוספה</button>
+          </div>
+          <datalist id="food-names"></datalist>
+        </form>
+        <p id="notice" role="alert"></p>
+
+        <div id="fridge-help">
+          <details>
+            <summary>משהו עומד להתקלקל?</summary>
+            <p>סמנו אותו, והמתכונים שמצילים אותו יעלו לראש.</p>
+            <div id="urgent-list" class="filter-row"></div>
+          </details>
+          <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
+        </div>
+
+        <!-- דלת המקרר: נפתחת פעם אחת כשהדף עולה (אנימציה ב-CSS) -->
+        <div class="door" aria-hidden="true"><img src="icon.svg" alt="" width="120" height="120"></div>
+      </section>
+
+      <div class="open-door" aria-hidden="true">
+        <svg class="hero-art" viewBox="0 0 400 500">
+          <path class="egg-shadow" d="M200 40C262 30 322 62 342 116C356 154 394 174 386 230C378 284 334 296 292 326C248 358 188 366 144 336C106 310 56 314 32 266C8 218 34 180 50 140C70 90 128 52 200 40Z"/>
+          <path class="egg-white" d="M200 26C262 16 322 48 342 102C356 140 394 160 386 216C378 270 334 282 292 312C248 344 188 352 144 322C106 296 56 300 32 252C8 204 34 166 50 126C70 76 128 38 200 26Z"/>
+          <circle class="yolk" cx="204" cy="184" r="98"/>
+          <path class="yolk-shade" d="M116 226a98 98 0 0 0 176 0a110 110 0 0 1-176 0z"/>
+          <path class="shine" d="M136 152q14-38 50-46"/>
+          <rect class="slot" x="164" y="152" width="22" height="58" rx="11"/>
+          <rect class="slot" x="222" y="152" width="22" height="58" rx="11"/>
+          <g class="plug">
+            <path class="fork" d="M175 200v96a29 29 0 0 0 58 0v-96M204 326v30"/>
+            <rect class="plug-body" x="162" y="346" width="84" height="104" rx="24"/>
+            <path class="plug-lines" d="M184 382h40M184 408h40"/>
+            <path class="cable" d="M204 450v150"/>
+          </g>
+        </svg>
+      </div>
     </div>
   </div>
 
   <main class="wrap">
-    <section class="toolbar" aria-labelledby="results-title">
-      <div>
+    <section class="questions" aria-label="סינון">
+      <div class="question" role="group" aria-labelledby="time-title">
+        <h2 id="time-title">כמה זמן יש לכם?</h2>
+        <div id="time-filters" class="filter-row"></div>
+      </div>
+
+      <div class="question" role="group" aria-labelledby="labels-title">
+        <h2 id="labels-title">מה מתאים לכם?</h2>
+        <div id="main-filters" class="filter-row"></div>
+        <details>
+          <summary id="more-title">עוד</summary>
+          <div id="more-filters" class="filter-row"></div>
+          <div class="selects">
+            <div class="filter">
+              <label for="category">סוג המנה</label>
+              <select id="category"></select>
+            </div>
+            <div class="filter">
+              <label for="area">מטבח</label>
+              <select id="area"></select>
+            </div>
+          </div>
+          <h3>איך זה מחושב?</h3>
+          <ul class="rules">
+            <li>זמן: סכום הזמנים שכתובים בהוראות, בלי חיתוך והכנות.</li>
+            <li>כשר לפי המצרכים: בלי חזיר, פירות ים וג'לטין, ובלי בשר וחלב יחד. בלי בדיקה של תעודת כשרות.</li>
+            <li>צמחוני, טבעוני, בלי חלב, בלי גלוטן: אין במתכון אף מצרך מהקבוצות האלה. זה לא תחליף לבדיקת אלרגנים על האריזה.</li>
+            <li>קטוגני: בלי סוכר, קמח, דגנים, קטניות, תפוחי אדמה ופירות מתוקים.</li>
+            <li>עשיר בחלבון: לפחות 400 גרם בשר, דג, קטניות, טופו או ביצים בכל המתכון.</li>
+            <li>מעט שומן: עד 2 כפות שמן, חמאה או מצרך שמן אחר בכל המתכון, בלי טיגון עמוק ובלי עוף עם עור.</li>
+            <li>קל יחסית: מעט שומן, ועד 250 גרם סוכר, קמח, אורז או פחמימה אחרת.</li>
+          </ul>
+          <p>אלה הערכות לפי הטקסט של המתכון, ולא ייעוץ תזונתי.</p>
+        </details>
+      </div>
+    </section>
+
+    <section aria-labelledby="results-title">
+      <div class="results-top">
         <h2 id="results-title" tabindex="-1">מה אפשר לבשל</h2>
         <p id="status" role="status"></p>
+        <button id="retry-button" type="button">לנסות שוב</button>
+        <button id="clear-filters" type="button">לנקות את הסינון</button>
         <p id="summary"></p>
       </div>
-      <div class="tools">
-        <div class="filter">
-          <label for="category">סוג המנה</label>
-          <select id="category"></select>
-        </div>
-        <div class="filter">
-          <label for="area">מטבח</label>
-          <select id="area"></select>
-        </div>
-        <button id="favorites-button" type="button"></button>
-        <button id="clear-filters" type="button">לנקות את הסינון</button>
+      <p id="rescued" role="status"></p>
+      <div id="suggestion">
+        <p><strong id="suggestion-title"></strong> <span id="suggestion-text"></span></p>
+        <button id="suggestion-button" type="button"></button>
       </div>
+      <div id="results"></div>
     </section>
-
-    <p id="rescued" role="status"></p>
-
-    <section id="suggestion" aria-labelledby="suggestion-title">
-      <div>
-        <h2 id="suggestion-title"></h2>
-        <p id="suggestion-text"></p>
-      </div>
-      <button id="suggestion-button" type="button"></button>
-    </section>
-
-    <div id="results"></div>
   </main>
 
   <section class="own" aria-labelledby="own-title">
@@ -119,7 +139,7 @@
         <label for="own-name">שם המתכון</label>
         <input id="own-name" type="text" required maxlength="80">
 
-        <label for="own-ingredients">מצרכים, עם פסיק ביניהם</label>
+        <label for="own-ingredients">מצרכים, עם פסיק ביניהם ובלי כמויות</label>
         <input id="own-ingredients" type="text" required maxlength="300">
 
         <label for="own-instructions">איך מכינים</label>
