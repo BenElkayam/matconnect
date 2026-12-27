@@ -3,7 +3,7 @@
 <pre id="out">working</pre>
 <script>
 const API='https://www.themealdb.com/api/json/v1/1/';
-const known=new Set(FOODS.flatMap(f=>f.api).map(n=>n.toLowerCase()));
+const known=new Set(FOODS.flatMap(f=>[...f.api,...(f.also||[])]).map(n=>n.toLowerCase()));
 (async()=>{
   const out=document.querySelector('#out');
   const seen={}, count={};

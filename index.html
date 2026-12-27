@@ -3,73 +3,123 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="רושמים מה יש במקרר ומקבלים מתכונים שאפשר להכין">
-  <title>מתכונקט</title>
+  <meta name="description" content="MatConnect: רושמים מה יש במקרר ומקבלים מתכונים שאפשר להכין">
+  <meta name="theme-color" content="#c8311b">
+  <title>MatConnect | מתכונקט</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Rubik:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="foods.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="app-header">
-    <div>
-      <h1>מתכונקט</h1>
-      <p>רושמים מה יש בבית, ומקבלים מתכונים שאפשר להכין</p>
-    </div>
-    <button id="favorites-button" type="button" aria-pressed="false"></button>
-  </header>
+  <div class="hero">
+    <div class="wrap hero-row">
+      <div class="hero-main">
+        <header>
+          <h1 lang="en" dir="ltr">MatConnect</h1>
+          <p class="tagline">מתכונקט: מחברים את מה שיש במקרר למתכון</p>
+        </header>
 
-  <section class="fridge" aria-labelledby="fridge-title">
-    <h2 id="fridge-title">מה יש במקרר?</h2>
-    <form id="search-form">
-      <label for="search-input">מצרכים, עם פסיק ביניהם</label>
-      <div class="search-row">
-        <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200" placeholder="ביצים, עגבניות, בצל">
-        <button type="submit">מצאו לי מתכונים</button>
+        <section class="fridge" aria-labelledby="fridge-title">
+          <form id="search-form">
+            <h2 id="fridge-title"><label for="search-input">מה יש במקרר?</label></h2>
+            <p id="search-hint">כתבו מצרכים עם פסיק ביניהם, למשל: ביצים, עגבניות, בצל</p>
+            <div class="search-row">
+              <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200" aria-describedby="search-hint">
+              <button type="submit">מצאו לי מתכונים</button>
+            </div>
+            <datalist id="food-names"></datalist>
+          </form>
+          <p id="notice" role="alert"></p>
+          <ul id="fridge-list"></ul>
+          <div id="fridge-help">
+            <p>משהו עומד להתקלקל? לחצו עליו "הצל אותי", ומתכונים שמשתמשים בו יעלו לראש.</p>
+            <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
+          </div>
+        </section>
       </div>
-      <datalist id="food-names"></datalist>
-    </form>
-    <p id="notice" role="alert"></p>
-    <ul id="fridge-list"></ul>
-    <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
-  </section>
 
-  <section class="toolbar" aria-label="סינון וסיכום">
-    <div>
-      <p id="status" role="status"></p>
-      <p id="summary"></p>
+      <!-- הלוגו: ביצת עין שהיא גם שקע. כשיש מצרכים, המזלג מתחבר אליה (המחלקה connected ב-CSS) -->
+      <svg class="hero-art" viewBox="0 0 400 500" aria-hidden="true">
+        <path class="egg-shadow" d="M200 40C262 30 322 62 342 116C356 154 394 174 386 230C378 284 334 296 292 326C248 358 188 366 144 336C106 310 56 314 32 266C8 218 34 180 50 140C70 90 128 52 200 40Z"/>
+        <path class="egg-white" d="M200 26C262 16 322 48 342 102C356 140 394 160 386 216C378 270 334 282 292 312C248 344 188 352 144 322C106 296 56 300 32 252C8 204 34 166 50 126C70 76 128 38 200 26Z"/>
+        <circle class="yolk" cx="204" cy="184" r="98"/>
+        <path class="yolk-shade" d="M116 226a98 98 0 0 0 176 0a110 110 0 0 1-176 0z"/>
+        <path class="shine" d="M136 152q14-38 50-46"/>
+        <rect class="slot" x="164" y="152" width="22" height="58" rx="11"/>
+        <rect class="slot" x="222" y="152" width="22" height="58" rx="11"/>
+        <g class="plug">
+          <path class="fork" d="M175 200v96a29 29 0 0 0 58 0v-96M204 326v30"/>
+          <rect class="plug-body" x="162" y="346" width="84" height="104" rx="24"/>
+          <path class="plug-lines" d="M184 382h40M184 408h40"/>
+          <path class="cable" d="M204 450v150"/>
+        </g>
+      </svg>
     </div>
-    <div class="filter">
-      <label for="category">סוג המנה</label>
-      <select id="category"></select>
-    </div>
-  </section>
+  </div>
 
-  <main id="results"></main>
+  <main class="wrap">
+    <section class="toolbar" aria-labelledby="results-title">
+      <div>
+        <h2 id="results-title">מה אפשר לבשל</h2>
+        <p id="status" role="status"></p>
+        <p id="summary"></p>
+      </div>
+      <div class="tools">
+        <div class="filter">
+          <label for="category">סוג המנה</label>
+          <select id="category"></select>
+        </div>
+        <button id="favorites-button" type="button" aria-pressed="false"></button>
+      </div>
+    </section>
+
+    <p id="rescued" role="status"></p>
+
+    <section id="suggestion" aria-labelledby="suggestion-title">
+      <div>
+        <h2 id="suggestion-title"></h2>
+        <p id="suggestion-text"></p>
+      </div>
+      <button id="suggestion-button" type="button"></button>
+    </section>
+
+    <div id="results"></div>
+  </main>
 
   <section class="own" aria-labelledby="own-title">
-    <h2 id="own-title">המתכון שלי</h2>
-    <p>מוסיפים מתכון מהבית עם תמונה, והוא יופיע לצד המתכונים מהרשת.</p>
-    <form id="own-form">
-      <label for="own-name">שם המתכון</label>
-      <input id="own-name" type="text" required maxlength="80" placeholder="השקשוקה של סבתא">
+    <div class="wrap own-row">
+      <div class="own-intro">
+        <h2 id="own-title">יש לכם מתכון משלכם?</h2>
+        <p>הוסיפו אותו עם תמונה, והוא יופיע לצד המתכונים מהרשת ויקבל אחוז התאמה למקרר.</p>
+      </div>
+      <form id="own-form">
+        <label for="own-name">שם המתכון</label>
+        <input id="own-name" type="text" required maxlength="80">
 
-      <label for="own-ingredients">מצרכים, עם פסיק ביניהם</label>
-      <input id="own-ingredients" type="text" required maxlength="300" placeholder="ביצים, עגבניות, בצל, שום">
+        <label for="own-ingredients">מצרכים, עם פסיק ביניהם</label>
+        <input id="own-ingredients" type="text" required maxlength="300">
 
-      <label for="own-instructions">איך מכינים</label>
-      <textarea id="own-instructions" rows="4"></textarea>
+        <label for="own-instructions">איך מכינים</label>
+        <textarea id="own-instructions" rows="4"></textarea>
 
-      <label for="own-image">תמונה</label>
-      <input id="own-image" type="file" accept="image/*">
+        <label for="own-image">תמונה</label>
+        <input id="own-image" type="file" accept="image/*">
 
-      <button type="submit">הוספת המתכון</button>
-      <p id="own-message" role="status"></p>
-    </form>
+        <button type="submit">הוספת המתכון</button>
+        <p id="own-message" role="status"></p>
+      </form>
+    </div>
   </section>
 
   <footer>
-    <p>המתכונים מגיעים מ-<a href="https://www.themealdb.com">TheMealDB</a>, באנגלית. מים, מלח ופלפל נחשבים למצרכים שיש בכל בית.</p>
+    <div class="wrap">
+      <p>המתכונים מגיעים מ-<a href="https://www.themealdb.com">TheMealDB</a>, באנגלית.</p>
+      <p>מצרכים שנחשבים קיימים בכל בית: <span id="basics"></span>.</p>
+    </div>
   </footer>
 </body>
 </html>
