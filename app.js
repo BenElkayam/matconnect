@@ -152,7 +152,9 @@ function toFoodName(word) {
 // מצרך מהמילון שמתחיל באותן שלוש אותיות: "עגבנייהה" ← "עגבניות". undefined אם אין
 function findSimilar(word) {
   const start = word.trim().toLowerCase().slice(0, 3);
-  return start.length < 3 ? undefined : FOODS.find((food) => food.names[0].startsWith(start))?.names[0];
+  if (start.length < 3) return undefined;
+  const names = FOODS.map((food) => food.names[0]).filter((name) => name.startsWith(start));
+  return names.sort((a, b) => a.length - b.length)[0]; // השם הקצר הוא בדרך כלל המצרך הפשוט
 }
 
 // 'Eggs' ← 'ביצים'. אם אין תרגום, נשאר השם באנגלית
@@ -378,8 +380,9 @@ function isInGroup(item, group) {
   return GROUPS[group].includes(toHebrew(item.name));
 }
 
+// גם סוג המנה נחשב: יש ב-API מתכון חזיר ששכחו לכתוב בו את החזיר ברשימת המצרכים
 function hasGroup(meal, groups) {
-  return meal.ingredients.some((item) => groups.some((group) => isInGroup(item, group)));
+  return groups.includes(CATEGORY_GROUPS[meal.category]) || meal.ingredients.some((item) => groups.some((group) => isInGroup(item, group)));
 }
 
 // האם אין במתכון אף מצרך מהקבוצות. מצרך שלא במילון הוא לא ידוע, ואז התשובה היא לא
@@ -818,7 +821,7 @@ function rescuedText() {
 // הפונקציה היחידה שמציגה מידע בדף. קוראים לה אחרי כל שינוי ב-state
 function render() {
   const focused = document.activeElement; // איפה המשתמש עומד עכשיו
-  const focusedArea = focused?.closest('.fridge, main, header');
+  const focusedArea = focused?.closest('section, header');
 
   // מה מציגים: כל המתאימים למקרר, אחרי הסינון, ומהם הראשונים (מתכון שלכם מוצג תמיד)
   const all = allMeals();
