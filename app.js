@@ -46,6 +46,7 @@ let limits = startLimits(); // כמה מתכונים מציגים עכשיו ב�
 let dishQuery = ''; // שם המנה שמחפשים. כשהוא לא ריק, מחפשים בכל המתכונים ולא רק לפי המקרר
 let openMealId = null; // המתכון שפתוח עכשיו
 let savingOwnMeal = false; // כדי שלחיצה כפולה לא תשמור פעמיים
+let brokenPictures = []; // ה-id של מתכונים שהתמונה שלהם לא נטענה
 
 // ---------- האלמנטים בדף ----------
 const favoritesButton = document.querySelector('#favorites-button');
@@ -685,17 +686,43 @@ function fillSelect(select, values, names, selected) {
   select.value = selected;
 }
 
+// הכתובת של תמונת המתכון: תמונה מה-API או מהמשתמש, או תמונה מ-photos.js. בלי תמונה חוזר טקסט ריק
+function pictureAddress(meal) {
+  if (brokenPictures.includes(meal.id)) return '';
+  if (isText(meal.image)) return meal.image;
+  const photo = PHOTOS[meal.id];
+  return photo ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(photo.file)}?width=500` : '';
+}
+
 function createPicture(meal) {
-  if (!meal.image) { // בלי תמונה מציגים אימוג'י של המנה, או את הלוגו
+  const address = pictureAddress(meal);
+  if (address === '') { // בלי תמונה מציגים אימוג'י של המנה, או את הלוגו
     const picture = makeElement('div', meal.emoji ? 'no-image emoji' : 'no-image', meal.emoji ?? '');
     picture.setAttribute('aria-hidden', 'true');
     return picture;
   }
   const img = makeElement('img', '');
-  img.src = meal.image;
+  img.loading = 'lazy'; // התמונה נטענת רק כשמתקרבים אליה בגלילה
   img.alt = meal.name;
-  img.loading = 'lazy';
+  img.src = address;
+  img.addEventListener('error', () => { // התמונה לא נטענה: מציגים אימוג'י במקומה
+    brokenPictures.push(meal.id);
+    render();
+  });
   return img;
+}
+
+// מי צילם את התמונה, ובאיזה רישיון. הרישיון דורש לכתוב את זה
+function createCredit(meal) {
+  const photo = PHOTOS[meal.id];
+  const line = makeElement('p', 'source', 'התמונה להמחשה. צילום: ');
+  const link = makeElement('a', '', photo.author);
+  link.id = `photo-${meal.id}`;
+  link.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  line.append(link, ` (${photo.license}), מתוך Wikimedia Commons`);
+  return line;
 }
 
 // השפה של הטקסט, כדי שקורא מסך יקרא אותו נכון
@@ -730,6 +757,7 @@ function createRecipe(meal) {
   instructions.dir = 'auto'; // אנגלית משמאל לימין, עברית מימין לשמאל
   instructions.lang = textLanguage(instructions.textContent);
   recipe.append(list, instructions);
+  if (PHOTOS[meal.id] && pictureAddress(meal) !== '') recipe.append(createCredit(meal));
 
   if (isText(meal.video) && meal.video.startsWith('https://')) { // רק קישור רגיל
     const link = makeElement('a', '', 'סרטון הכנה ב-YouTube');
