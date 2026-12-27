@@ -1,6 +1,6 @@
 const API = 'https://www.themealdb.com/api/json/v1/1';
 const LETTERS = [...'abcdefghijklmnopqrstuvwxyz1']; // ה-API נותן מתכונים לפי התו הראשון בשם. יש אחד שמתחיל ב-1
-const MAX_MEALS = 12; // כמה מתכונים מציגים
+const PAGE_SIZE = 12; // כמה מתכונים מציגים בהתחלה, וכמה נוספים בכל לחיצה על "להציג עוד"
 const FRIDGE_KEY = 'matconnect:ingredients';
 const FAVORITES_KEY = 'matconnect:favorites';
 const OWN_KEY = 'matconnect:own-meals';
@@ -26,12 +26,13 @@ let error = '';
 let notice = ''; // הודעה ליד טופס המצרכים
 let similarFoods = []; // הצעות למילה שלא הכרנו
 let ownMessage = ''; // הודעה ליד טופס המתכון שלי
-let time = 'all'; // הזמן שנבחר: 'all', '10', '20' או 'more'
+let level = 'all'; // רמת הקושי שנבחרה: 'all', 'easy', 'medium' או 'hard'
 let category = 'all'; // סוג המנה שנבחר
 let area = 'all'; // המטבח שנבחר
 let labels = []; // ה-id של המאפיינים שנבחרו בסינון
 let onlyFavorites = false;
 let showAllFoods = false; // בטלפון מוצגים שני מדפים, עד שלוחצים על "עוד מצרכים"
+let mealLimit = PAGE_SIZE; // כמה מתכונים מציגים עכשיו
 let openMealId = null; // המתכון שפתוח עכשיו
 let savingOwnMeal = false; // כדי שלחיצה כפולה לא תשמור פעמיים
 
@@ -48,7 +49,7 @@ const similarEl = document.querySelector('#similar');
 const fridgeHelp = document.querySelector('#fridge-help');
 const urgentList = document.querySelector('#urgent-list');
 const clearButton = document.querySelector('#clear-button');
-const timeFilters = document.querySelector('#time-filters');
+const levelFilters = document.querySelector('#level-filters');
 const mainFilters = document.querySelector('#main-filters');
 const moreFilters = document.querySelector('#more-filters');
 const moreTitle = document.querySelector('#more-title');
@@ -66,6 +67,7 @@ const suggestionTitle = document.querySelector('#suggestion-title');
 const suggestionText = document.querySelector('#suggestion-text');
 const suggestionButton = document.querySelector('#suggestion-button');
 const results = document.querySelector('#results');
+const showMoreButton = document.querySelector('#show-more');
 const ownForm = document.querySelector('#own-form');
 const ownName = document.querySelector('#own-name');
 const ownIngredients = document.querySelector('#own-ingredients');
@@ -233,6 +235,7 @@ async function loadRecipes() {
 // אחרי כל שינוי במקרר: בפעם הראשונה טוענים מהשרת, ואחר כך רק מציגים שוב
 function showRecipes() {
   onlyFavorites = false;
+  mealLimit = PAGE_SIZE;
   if (fridge.length > 0 && !loaded && !loading) loadRecipes();
   else render();
 }
@@ -293,20 +296,16 @@ function allMeals() {
   return [...ownMeals, ...recipes.filter((meal) => usedFoods(meal).length > 0)];
 }
 
-// כל הסינון, חוץ מהזמן
-function passesLabels(meal) {
-  return (category === 'all' || meal.category === category)
+// מתכון עובר רק אם הוא מתאים לכל מה שנבחר
+function passesFilters(meal) {
+  return (level === 'all' || findLevel(meal).id === level)
+    && (category === 'all' || meal.category === category)
     && (area === 'all' || (meal.area ?? 'Unknown') === area)
     && LABELS.filter((label) => labels.includes(label.id)).every((label) => label.test(meal));
 }
 
-function passesTime(meal) {
-  const option = TIMES.find((item) => item.id === time);
-  return !option || option.test(estimateMinutes(meal));
-}
-
 function hasFilters() {
-  return time !== 'all' || category !== 'all' || area !== 'all' || labels.length > 0;
+  return level !== 'all' || category !== 'all' || area !== 'all' || labels.length > 0;
 }
 
 // המצרך מהמילון שחסר בהכי הרבה מתכונים ברשימה: { name: 'חלב', count: 3 }
@@ -371,15 +370,15 @@ function toggleFood(name) {
 }
 
 function clearFilters() {
-  time = 'all';
+  level = 'all';
   category = 'all';
   area = 'all';
   labels = [];
 }
 
-// לחיצה שנייה על אותו זמן מבטלת אותו
-function chooseTime(id) {
-  time = time === id ? 'all' : id;
+// לחיצה שנייה על אותה רמה מבטלת אותה
+function chooseLevel(id) {
+  level = level === id ? 'all' : id;
   render();
 }
 
@@ -531,8 +530,8 @@ function createUrgent(food) {
   return createToggle(`urgent-${food.name}`, 'filter-button', food.name, food.urgent, () => toggleUrgent(food.name));
 }
 
-function createTime(option) {
-  return createToggle(`time-${option.id}`, 'filter-button', option.text, time === option.id, () => chooseTime(option.id));
+function createLevel(option) {
+  return createToggle(`level-${option.id}`, 'filter-button', option.text, level === option.id, () => chooseLevel(option.id));
 }
 
 function createLabel(label) {
@@ -622,10 +621,10 @@ function createSkeleton() {
   return card;
 }
 
-// שורה אחת קצרה על המתכון: זמן, ועד שני מאפיינים
+// שורה אחת קצרה על המתכון: רמת קושי, זמן אם הוא ידוע, ועד שני מאפיינים
 function mealFacts(meal) {
   const texts = LABELS.filter((label) => label.test(meal)).map((label) => label.text);
-  return [timeText(meal), ...texts.slice(0, 2)].join(' · ');
+  return [findLevel(meal).text, timeText(meal), ...texts.slice(0, 2)].filter(isText).join(' · ');
 }
 
 // מאיפה המתכון. למתכון מהרשת יש קישור לעמוד המקורי
@@ -700,7 +699,7 @@ function statusText(all, found, shown) {
   if (found.length === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
   if (found.length === 1) return 'נמצא מתכון אחד';
   if (found.length === shown.length) return `נמצאו ${found.length} מתכונים`;
-  return `נמצאו ${found.length} מתכונים. אלה ${shown.length} שהכי מתאימים לכם`;
+  return `נמצאו ${found.length} מתכונים. מוצגים ${shown.length} שהכי מתאימים לכם`;
 }
 
 // השורה שליד המקרר: כמה מתכונים נמצאו כרגע
@@ -708,10 +707,6 @@ function goResultsText(found) {
   if (loading) return 'טוען מתכונים...';
   if (found.length === 0) return 'לא נמצאו מתכונים ↓';
   return found.length === 1 ? 'נמצא מתכון אחד. לצפייה ↓' : `נמצאו ${found.length} מתכונים. לצפייה ↓`;
-}
-
-function unknownTimeText(count) {
-  return count === 1 ? 'במתכון אחד נוסף הזמן לא ידוע' : `ב-${count} מתכונים נוספים הזמן לא ידוע`;
 }
 
 function rescuedText() {
@@ -728,14 +723,12 @@ function render() {
   const focusedArea = focused?.closest('section, header');
 
   const all = allMeals(); // לפני הסינון
-  const fitting = all.filter(passesLabels);
-  const found = sortByMatch(fitting.filter(passesTime)); // אחרי הסינון
-  const shown = found.filter((meal, i) => onlyFavorites || i < MAX_MEALS || meal.category === 'Own'); // מתכון שלכם מוצג תמיד
-  const unknownTime = time === 'all' ? 0 : fitting.filter((meal) => estimateMinutes(meal) === Infinity).length;
+  const found = sortByMatch(all.filter(passesFilters)); // אחרי הסינון
+  const shown = found.filter((meal, i) => onlyFavorites || i < mealLimit || meal.category === 'Own'); // מתכון שלכם מוצג תמיד
 
   renderFridge(found);
   renderFilters(all);
-  renderResults(all, found, shown, unknownTime);
+  renderResults(all, found, shown);
 
   // הכפתורים נבנו מחדש, אז מחזירים את הפוקוס למי שעובד עם המקלדת.
   // אם הכפתור שנלחץ נעלם, הפוקוס עובר לכותרת של אותו אזור
@@ -771,7 +764,7 @@ function renderFilters(all) {
   const moreLabels = LABELS.filter((label) => !label.main);
   const hiddenCount = moreLabels.filter((label) => labels.includes(label.id)).length + (category === 'all' ? 0 : 1) + (area === 'all' ? 0 : 1);
 
-  timeFilters.replaceChildren(...TIMES.map(createTime));
+  levelFilters.replaceChildren(...LEVELS.map(createLevel));
   mainFilters.replaceChildren(...mainLabels.map(createLabel));
   moreFilters.replaceChildren(...moreLabels.map(createLabel));
   moreTitle.textContent = hiddenCount > 0 ? `עוד (${hiddenCount})` : 'עוד';
@@ -780,16 +773,14 @@ function renderFilters(all) {
   clearFiltersButton.hidden = !hasFilters();
 }
 
-function renderResults(all, found, shown, unknownTime) {
+function renderResults(all, found, shown) {
   const showError = error !== '' && !loading && !onlyFavorites;
   resultsTitle.textContent = onlyFavorites ? 'המועדפים שלי' : 'מה אפשר לבשל';
   setText(statusEl, showError ? `${error} ${statusText(all, found, shown)}` : statusText(all, found, shown));
   statusEl.className = showError ? 'error' : '';
   retryButton.hidden = !showError;
 
-  const summary = shown.length > 0 && !loading ? [`התאמה ממוצעת: ${averageMatch(shown)}%`] : [];
-  if (unknownTime > 0 && !loading) summary.push(unknownTimeText(unknownTime));
-  summaryEl.textContent = summary.join(' · ');
+  summaryEl.textContent = shown.length > 0 && !loading ? `התאמה ממוצעת: ${averageMatch(shown)}%` : '';
   setText(rescuedEl, rescuedText());
   setText(ownMessageEl, ownMessage);
 
@@ -804,6 +795,7 @@ function renderResults(all, found, shown, unknownTime) {
   // הכרטיסים. בזמן הטעינה מראים שישה כרטיסים אפורים במקומם
   const cards = loading && !onlyFavorites ? Array.from({ length: 6 }, createSkeleton) : shown.map(createCard);
   results.replaceChildren(...cards);
+  showMoreButton.hidden = loading || shown.length === found.length;
 }
 
 // ---------- אירועים ----------
@@ -837,6 +829,13 @@ suggestionButton.addEventListener('click', (event) => {
 });
 
 retryButton.addEventListener('click', loadRecipes);
+
+showMoreButton.addEventListener('click', () => {
+  const firstNew = results.children.length;
+  mealLimit += PAGE_SIZE;
+  render();
+  results.children[firstNew].querySelector('.open').focus({ preventScroll: true }); // המקלדת ממשיכה מהמתכון החדש הראשון
+});
 
 areaSelect.addEventListener('change', () => {
   area = areaSelect.value;

@@ -1,11 +1,27 @@
-// ההערכות והמאפיינים: כמה זמן לוקח המתכון, ולמי הוא מתאים.
+// ההערכות והמאפיינים: כמה עבודה יש במתכון, ולמי הוא מתאים.
 // כל הפונקציות כאן מקבלות מתכון ומחזירות תשובה. הן לא משנות את ה-state ולא כותבות לדף
 
-// "כמה זמן יש לכם?" בוחרים אפשרות אחת
-const TIMES = [
-  { id: '10', text: "עד 10 דק'", test: (minutes) => minutes <= 10 },
-  { id: '20', text: "עד 20 דק'", test: (minutes) => minutes <= 20 },
-  { id: 'more', text: "מעל 20 דק'", test: (minutes) => minutes > 20 && minutes < Infinity },
+// "כמה להשקיע?" בוחרים אפשרות אחת. max = עד כמה נקודות קושי מותר ברמה הזאת
+const LEVELS = [
+  { id: 'easy', text: 'קל', max: 2 },
+  { id: 'medium', text: 'בינוני', max: 4 },
+  { id: 'hard', text: 'מושקע', max: Infinity },
+];
+
+// סימני הקושי, וכמה נקודות שווה כל אחד. כדי לשנות את הכלל משנים כאן שורה
+const HARD_SIGNS = [
+  { points: 1, text: 'יותר מ-8 מצרכים, בלי מצרכי בסיס', test: (meal) => countFoods(meal) > 8 },
+  { points: 1, text: 'יותר מ-12 מצרכים, בלי מצרכי בסיס', test: (meal) => countFoods(meal) > 12 },
+  { points: 1, text: 'יותר מ-12 שלבים', test: (meal) => countSteps(meal) > 12 },
+  { points: 1, text: 'טיגון', test: (meal) => mentions(meal, /\bfry|fried|saut|brown the|sear|טיגון|מטגנים|מקפיצים|משחימים|צורבים/) },
+  { points: 1, text: 'בישול בסיר', test: (meal) => mentions(meal, /boil|simmer|poach|steam|מבשלים|רתיחה|מרתיחים/) },
+  { points: 1, text: 'תנור או גריל', test: (meal) => mentions(meal, /oven|bake|roast|grill|broil|barbecue|תנור|אופים|צולים/) },
+  { points: 1, text: 'שני דברים במקביל', test: (meal) => mentions(meal, /meanwhile|for the (sauce|filling|topping|dressing|marinade)|בינתיים|מחבת נפרדת/) },
+  { points: 1, text: 'עיצוב ביד או ציפוי', test: (meal) => mentions(meal, /patties|into balls|meatballs|skewer|breadcrumbs|dredge|קציצות|כדורים|לביבות|מצפים|ציפוי/) },
+  { points: 2, text: 'בצק', test: (meal) => mentions(meal, /dough|knead|yeast|pastry|בצק|שמרים/) },
+  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|roll (it |them )?(up|out)|wrapper|ממולא|וממלאים אותם|מילוי/) },
+  { points: 2, text: 'טיגון עמוק', test: (meal) => mentions(meal, /deep.?(fat|fry|fried|pan)|טיגון עמוק/) },
+  { points: 2, text: 'שלב עדין, כמו קצף ביצים או קרמל', test: (meal) => mentions(meal, /egg whites|peaks|caramel(?!i)|custard|thermometer|curdl|קצף|קרמל( |,|\.)/) },
 ];
 
 // "מה מתאים לכם?" הראשונים (main) מוצגים תמיד, והשאר מתחת ל"עוד".
@@ -22,9 +38,33 @@ const LABELS = [
   { id: 'light', text: 'קל יחסית', test: isLight },
 ];
 
+// ---------- רמת קושי ----------
+function mentions(meal, pattern) {
+  return pattern.test(meal.instructions.toLowerCase());
+}
+
+// כמה מצרכים צריך להכין. שמן, מלח ותבלינים בסיסיים לא נספרים
+function countFoods(meal) {
+  return meal.ingredients.filter((item) => !BASIC_NAMES.includes(toHebrew(item.name))).length;
+}
+
+// כל משפט בהוראות הוא שלב
+function countSteps(meal) {
+  return meal.instructions.split(/[.!]\s|\n/).filter((step) => step.trim().length > 12).length;
+}
+
+function hardPoints(meal) {
+  return HARD_SIGNS.filter((sign) => sign.test(meal)).reduce((sum, sign) => sum + sign.points, 0);
+}
+
+// הרמה הראשונה שהנקודות של המתכון נכנסות בה
+function findLevel(meal) {
+  const points = hardPoints(meal);
+  return LEVELS.find((level) => points <= level.max);
+}
+
 // ---------- זמן ----------
-// ב-API אין זמן, קלוריות או מספר מנות. לכן אלה הערכות בלבד, וכך הן גם מוצגות.
-// במתכונים מ-recipes.js הזמן כתוב במקור, ואז לא צריך להעריך
+// ב-API אין שדה של זמן. במתכונים מ-recipes.js הזמן כתוב במקור
 
 // ביטויים של זמן, ואיך כותבים אותם במספרים. הסדר חשוב: קודם מספרים במילים
 const TIME_WORDS = [
@@ -43,40 +83,19 @@ const TIME_WORDS = [
   [/(\d+) (more|extra|additional)/g, '$1'], // "10 more minutes"
 ];
 
-// סימנים לעבודה ארוכה. מתכון שיש בו מילה כזאת הוא אף פעם לא מהיר
-const LONG_WORK = ['dough', 'knead', 'yeast', 'soak', 'marinat', 'overnight', 'freez', 'rise', 'proof', 'oven', 'batches',
-  'deep fry', 'deep-fry', 'deep fried', 'deep pan', 'barbecue', 'see recipe', 'slow cook', 'pressure cook'];
-// שלבים שלוקחים זמן. אם שלב כזה מופיע בלי זמן לידו, הזמן האמיתי ארוך ממה שכתוב
-const SLOW_STEPS = ['bake', 'baking', 'roast', 'grill', 'broil', 'boil', 'simmer', 'steam', 'stew', 'braise', 'poach', 'cool', 'refrigerat', 'fridge',
-  'chill ', 'to rest', 'until tender', 'until soft', 'cook until', 'fry until', 'reduce until', 'continue to cook', 'turn the', 'turn it', 'turn them', 'turn over', 'flip', 'instructions', 'directions'];
-const PREP_PER_FOOD = 1; // דקת הכנה לכל מצרך: לשטוף, לחתוך, למדוד
-
 // כמה דקות יש בכל יחידה
 const MINUTES_PER_UNIT = [[/^(min|דק)/, 1], [/^(h|שע)/, 60], [/^day/, 1440], [/^week/, 10080]];
 
 // מספר, אולי טווח ("10-15"), ואז יחידה. בטווח לוקחים את המספר הגבוה
 const TIME_PATTERN = /([\d.]+)(?:\s*(?:-|–|to|or)\s*([\d.]+))?[\s-]*(min(?:ute)?s?\b|hours?\b|hrs?\b|days?\b|weeks?\b|דק|שע)/g;
 
-// כמה דקות לוקח המתכון, בהערכה: הזמנים שכתובים בהוראות, ועוד דקה לכל מצרך. Infinity = לא ידוע.
-// "Fry 5 minutes, then cook for 10 to 15 minutes" עם 4 מצרכים ← 5 + 15 + 4 = 24
-function estimateMinutes(meal) {
-  if (meal.minutes) return meal.minutes;
+// סכום הזמנים שכתובים בהוראות, בדקות. "Fry 5 minutes, then cook for 10 to 15 minutes" ← 5 + 15 = 20
+function writtenMinutes(meal) {
   const text = TIME_WORDS.reduce((result, [words, number]) => result.replace(words, number), toDecimals(meal.instructions));
-  const found = [...text.matchAll(TIME_PATTERN)];
-  if (found.length === 0) return Infinity;
-  const cooking = found.reduce((sum, [, from, to, unit]) => {
+  return [...text.matchAll(TIME_PATTERN)].reduce((sum, [, from, to, unit]) => {
     const [, minutes] = MINUTES_PER_UNIT.find(([name]) => name.test(unit));
     return sum + Number(to ?? from) * minutes;
   }, 0);
-  const total = cooking + meal.ingredients.length * PREP_PER_FOOD;
-  return total <= 20 && hasHiddenTime(text) ? Infinity : total;
-}
-
-// האם יש בהוראות עבודה שלא כתוב כמה זמן היא לוקחת? אז אי אפשר להבטיח שהמתכון מהיר
-function hasHiddenTime(text) {
-  const steps = text.split(/\.\s|\n/); // כל משפט הוא שלב
-  return LONG_WORK.some((word) => text.includes(word))
-    || steps.some((step) => SLOW_STEPS.some((word) => step.includes(word)) && step.search(TIME_PATTERN) === -1);
 }
 
 // הופכת שברים בטקסט למספרים: "1 1/2 Cups" ← "1.5 cups", "½" ← "0.5", "1,000" ← "1000"
@@ -87,14 +106,11 @@ function toDecimals(text) {
     .replace(/(?:(\d+)[\s-]+)?(\d+)\/(\d+)/g, (match, whole, top, bottom) => String(Number(whole ?? 0) + top / bottom));
 }
 
+// זמן מדויק אם הוא כתוב במקור. אחרת רק מזהירים כשברור שזה ארוך, כי קל לא תמיד אומר מהיר
 function timeText(meal) {
-  const minutes = estimateMinutes(meal);
-  if (meal.minutes) return `${minutes} דק'`; // זמן מדויק מהמקור
-  if (minutes === Infinity) return 'זמן לא ידוע';
-  if (minutes <= 10) return "הערכה: עד 10 דק'";
-  if (minutes <= 20) return "הערכה: עד 20 דק'";
-  if (minutes <= 60) return 'הערכה: עד שעה';
-  return 'הערכה: יותר משעה';
+  if (meal.minutes) return `${meal.minutes} דק'`;
+  const isLong = writtenMinutes(meal) > 60 || mentions(meal, /yeast|slow cooker|doubled|until (firm|frozen)/);
+  return isLong ? 'לוקח יותר משעה' : '';
 }
 
 // ---------- כמויות ותזונה ----------

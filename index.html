@@ -76,9 +76,9 @@
 
   <main class="wrap">
     <section class="questions" aria-label="סינון">
-      <div class="question" role="group" aria-labelledby="time-title">
-        <h2 id="time-title" tabindex="-1">כמה זמן יש לכם?</h2>
-        <div id="time-filters" class="filter-row"></div>
+      <div class="question" role="group" aria-labelledby="level-title">
+        <h2 id="level-title" tabindex="-1">כמה להשקיע?</h2>
+        <div id="level-filters" class="filter-row"></div>
       </div>
 
       <div class="question" role="group" aria-labelledby="labels-title">
@@ -99,7 +99,8 @@
           </div>
           <h3>איך זה מחושב?</h3>
           <ul class="rules">
-            <li>זמן: במתכונים בעברית הזמן לקוח מהמקור. בשאר זו הערכה: הזמנים שכתובים בהוראות, ועוד דקת הכנה לכל מצרך. אם יש שלב ארוך בלי זמן, כמו בצק, השריה או תנור, הזמן לא ידוע והמתכון לא ייחשב מהיר.</li>
+            <li>רמת קושי: סופרים נקודות. נקודה על הרבה מצרכים, הרבה שלבים, טיגון, בישול, תנור, עיצוב ביד או שני דברים במקביל. שתי נקודות על בצק, מילוי, טיגון עמוק או שלב עדין. עד 2 נקודות זה קל, 3 או 4 זה בינוני, ומעל זה מושקע.</li>
+            <li>זמן: מוצג רק כשהוא כתוב במקור. "לוקח יותר משעה" מופיע כשההוראות כוללות המתנה או בישול ארוך, גם במתכון קל.</li>
             <li>כשר לפי המצרכים: בלי חזיר, פירות ים וג'לטין, ובלי בשר וחלב יחד. בלי בדיקה של תעודת כשרות.</li>
             <li>צמחוני, טבעוני, בלי חלב, בלי גלוטן: אין במתכון אף מצרך מהקבוצות האלה. זה לא תחליף לבדיקת אלרגנים על האריזה.</li>
             <li>קטוגני: בלי סוכר, קמח, דגנים, קטניות, ירקות עמילניים, גזר ופירות מתוקים.</li>
@@ -126,6 +127,7 @@
         <button id="suggestion-button" type="button"></button>
       </div>
       <div id="results"></div>
+      <button id="show-more" type="button">להציג עוד מתכונים</button>
     </section>
   </main>
 
