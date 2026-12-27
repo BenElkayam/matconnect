@@ -160,7 +160,6 @@ async function loadMeals() {
   meals = [];
   foundCount = 0;
   category = 'all';
-  onlyFavorites = false;
   error = '';
   loading = fridge.length > 0;
   render();
@@ -239,6 +238,7 @@ function addFoods(text) {
   }, fridge);
 
   notice = unknown.length > 0 ? `לא מכירים: ${unknown.join(', ')}. כתבו כל מצרך בנפרד, עם פסיק ובלי כמויות, או נסו באנגלית.` : '';
+  onlyFavorites = false; // חיפוש חדש מציג את כל המתכונים
   saveList(FRIDGE_KEY, fridge);
   loadMeals();
 }
@@ -435,10 +435,10 @@ function statusText(list) {
   if (loading) return 'טוען מתכונים...';
   if (error) return error;
   if (onlyFavorites && favorites.length === 0) return 'עוד אין מועדפים. לחצו על ☆ במתכון שאהבתם.';
-  if (onlyFavorites) return `מציגים ${list.length} מועדפים`;
+  if (onlyFavorites) return `מועדפים שמוצגים: ${list.length}`;
   if (fridge.length === 0) return 'המקרר ריק. הוסיפו מצרך אחד לפחות כדי לקבל מתכונים.';
   if (meals.length === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
-  return `נמצאו ${foundCount} מתכונים. מוצגים ${list.length}, מההתאמה הגבוהה לנמוכה`;
+  return `נמצאו ${foundCount} מתכונים. מוצגים ${list.length}, עם הכי הרבה מצרכים מהמקרר`;
 }
 
 // הפונקציה היחידה שמציגה מידע בדף. קוראים לה אחרי כל שינוי ב-state
@@ -464,7 +464,7 @@ function render() {
   categorySelect.value = category;
 
   // המועדפים, הסטטוס והסיכום
-  favoritesButton.textContent = onlyFavorites ? 'חזרה לכל המתכונים' : `⭐ ${favorites.length} מועדפים`;
+  favoritesButton.textContent = onlyFavorites ? 'חזרה לכל המתכונים' : `⭐ מועדפים: ${favorites.length}`;
   favoritesButton.setAttribute('aria-pressed', String(onlyFavorites));
   statusEl.textContent = statusText(list);
   statusEl.className = error ? 'error' : '';
