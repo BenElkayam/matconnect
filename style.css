@@ -254,6 +254,28 @@ h1 {
   text-decoration: underline;
 }
 
+/* ---------- סינון מהיר ---------- */
+.more {
+  margin-top: 16px;
+}
+
+#quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.quick-filter {
+  border-color: var(--white);
+  background: none;
+  color: var(--white);
+}
+
+.quick-filter:hover {
+  background: var(--tomato-dark);
+}
+
 /* ---------- הלוגו הגדול ---------- */
 .hero-art {
   flex: none;
@@ -318,15 +340,15 @@ h1 {
 }
 
 .filter {
-  width: 180px;
+  width: 160px;
 }
 
 #favorites-button {
   min-height: 48px;
 }
 
-[aria-pressed='true'],
-[aria-pressed='true']:hover {
+.quick-filter[aria-pressed='true'],
+.fav[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--yolk);
   color: var(--ink);
@@ -447,6 +469,12 @@ h1 {
 .missing {
   margin: 2px 0 16px;
   color: var(--muted);
+}
+
+.estimates {
+  margin: -8px 0 16px;
+  color: var(--herb);
+  font-weight: 500;
 }
 
 .card-actions {
@@ -656,7 +684,7 @@ footer a {
   }
 
   .filter {
-    flex: 1;
+    flex: 1 1 40%;
   }
 
   #suggestion {

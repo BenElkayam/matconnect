@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit3</title><iframe id="f" src="index.html" style="height:10px"></iframe><pre id="out" style="white-space:pre-wrap">working</pre><script>
+document.querySelector('#f').onload=async()=>{const w=document.querySelector('#f').contentWindow;const o=[];
+const L=w.eval('LETTERS');const M=(await Promise.all(L.map(l=>w.fetchMeals(l)))).flat().map(w.normalizeMeal);
+const P=w.eval('PROTEIN_FOODS'),F=w.eval('FATTY_FOODS'),S=w.eval('SUGAR_AND_STARCH');
+const all=[...P,...F,...S];const D=w.eval('DICTIONARY');o.push('list names not in dictionary: '+all.filter(n=>!D.has(n)||D.get(n).names[0]!==n).join(', '));
+o.push('untranslated: '+[...new Set(M.flatMap(m=>m.ingredients.map(i=>i.name)).filter(n=>!D.has(n.toLowerCase())))].join('; '));
+const c={};M.forEach(m=>{const t=w.timeText(m);c[t]=(c[t]||0)+1;});o.push(M.length+' TIME '+JSON.stringify(c));
+o.push('protein '+M.filter(w.isHighProtein).length+' lowfat '+M.filter(w.isLowFat).length+' light '+M.filter(w.isLight).length);
+const nn={};M.forEach(m=>m.ingredients.forEach(i=>{if(w.toGrams(i.measure)===null){const k=(i.measure||'').trim().toLowerCase();nn[k]=(nn[k]||0)+1}}));o.push('NO NUMBER '+Object.entries(nn).sort((a,b)=>b[1]-a[1]).slice(0,30).map(x=>x.join('=')).join(', '));
+const pick=(a,n)=>a.filter((_,i)=>i%Math.max(1,Math.floor(a.length/n))===3%Math.max(1,Math.floor(a.length/n))).slice(0,n);
+const ing=(m,N)=>m.ingredients.filter(i=>N.includes(w.toHebrew(i.name))).map(i=>i.name+' ['+(i.measure||'').trim()+'→'+w.toGrams(i.measure)+']').join(', ');
+o.push('--- PROTEIN');pick(M.filter(w.isHighProtein),14).forEach(m=>o.push(m.name+' | '+ing(m,P)));
+o.push('--- NOT PROTEIN but has');pick(M.filter(m=>!w.isHighProtein(m)&&m.category!=='Dessert'&&w.gramsFrom(m,P)>0),10).forEach(m=>o.push(m.name+' | '+ing(m,P)));
+o.push('--- LOWFAT');pick(M.filter(w.isLowFat),16).forEach(m=>o.push(m.name+' ('+m.category+') fat: '+ing(m,F)+' || all: '+m.ingredients.map(i=>i.name).join(',')));
+o.push('--- LIGHT');pick(M.filter(w.isLight),14).forEach(m=>o.push(m.name+' ('+m.category+') carb: '+ing(m,S)+' fat: '+ing(m,F)+' || all: '+m.ingredients.map(i=>i.name).join(',')));
+o.push('--- TIME');pick(M.filter(m=>w.estimateMinutes(m)!==Infinity&&m.instructions.length<900),20).forEach(m=>o.push('* '+m.name+' => '+w.estimateMinutes(m)+' :: '+m.instructions.replace(/\s+/g,' ')));
+document.querySelector('#out').textContent='DONE '+o.join('\n');};
+</script></html>

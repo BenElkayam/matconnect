@@ -39,6 +39,10 @@
             <p>משהו עומד להתקלקל? לחצו לידו "הצל אותי", והמתכונים שלו יעלו לראש.</p>
             <button id="clear-button" class="link-button" type="button">לרוקן את המקרר</button>
           </div>
+          <div class="more" role="group" aria-labelledby="more-title">
+            <p id="more-title">רוצים לדייק? (לא חובה)</p>
+            <div id="quick-filters"></div>
+          </div>
         </section>
       </div>
 
@@ -73,7 +77,12 @@
           <label for="category">סוג המנה</label>
           <select id="category"></select>
         </div>
+        <div class="filter">
+          <label for="area">מטבח</label>
+          <select id="area"></select>
+        </div>
         <button id="favorites-button" type="button"></button>
+        <button id="clear-filters" type="button">לנקות את הסינון</button>
       </div>
     </section>
 
@@ -119,6 +128,7 @@
     <div class="wrap">
       <p>המתכונים מגיעים מ-<a href="https://www.themealdb.com">TheMealDB</a>, באנגלית.</p>
       <p>מצרכים שנחשבים קיימים בכל בית: <span id="basics"></span>.</p>
+      <p>הזמן והתזונה הם הערכה לפי ההוראות והכמויות במתכון, ולא ייעוץ תזונתי.</p>
     </div>
   </footer>
 </body>
