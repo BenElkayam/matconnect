@@ -430,9 +430,9 @@ function createOption(value, text) {
 
 function createChip(food) {
   const chip = makeElement('li', food.urgent ? 'chip urgent' : 'chip', food.name);
-  const urgentButton = createButton('chip-urgent', food.urgent ? 'מצילים!' : 'הצל אותי', () => toggleUrgent(food.name));
+  const urgentButton = createButton('chip-urgent', food.urgent ? '✓ הצל אותי' : 'הצל אותי', () => toggleUrgent(food.name));
   urgentButton.id = `urgent-${food.name}`;
-  urgentButton.setAttribute('aria-label', `הצל אותי: ${food.name} עומד להתקלקל`);
+  urgentButton.setAttribute('aria-label', `הצל אותי: ${food.name}`);
   urgentButton.setAttribute('aria-pressed', String(food.urgent));
 
   const button = createButton('chip-remove', '×', () => removeFood(food.name));
