@@ -5,6 +5,7 @@
   --surface: #ffffff;
   --shelf: #f3f9f7;
   --line: #c4d9d4;
+  --field: #6f8a84;
   --brand: #14665a;
   --brand-dark: #0d4a41;
   --accent: #b9381c;
@@ -94,7 +95,7 @@ button[type='submit']:hover {
 }
 
 :focus-visible {
-  outline: 3px solid #f0a35c;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -110,7 +111,7 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field);
   border-radius: 10px;
   background: var(--surface);
 }

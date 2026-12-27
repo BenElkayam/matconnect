@@ -24,7 +24,7 @@
     <form id="search-form">
       <label for="search-input">מצרכים, עם פסיק ביניהם</label>
       <div class="search-row">
-        <input id="search-input" type="text" list="food-names" autocomplete="off" placeholder="ביצים, עגבניות, בצל">
+        <input id="search-input" type="text" list="food-names" autocomplete="off" maxlength="200" placeholder="ביצים, עגבניות, בצל">
         <button type="submit">מצאו לי מתכונים</button>
       </div>
       <datalist id="food-names"></datalist>
@@ -52,10 +52,10 @@
     <p>מוסיפים מתכון מהבית עם תמונה, והוא יופיע לצד המתכונים מהרשת.</p>
     <form id="own-form">
       <label for="own-name">שם המתכון</label>
-      <input id="own-name" type="text" required placeholder="השקשוקה של סבתא">
+      <input id="own-name" type="text" required maxlength="80" placeholder="השקשוקה של סבתא">
 
       <label for="own-ingredients">מצרכים, עם פסיק ביניהם</label>
-      <input id="own-ingredients" type="text" required placeholder="ביצים, עגבניות, בצל, שום">
+      <input id="own-ingredients" type="text" required maxlength="300" placeholder="ביצים, עגבניות, בצל, שום">
 
       <label for="own-instructions">איך מכינים</label>
       <textarea id="own-instructions" rows="4"></textarea>
