@@ -1,8 +1,8 @@
 const API = 'https://www.themealdb.com/api/json/v1/1';
 const MAX_MEALS = 12;
-const FRIDGE_KEY = 'my-fridge:ingredients';
-const FAVORITES_KEY = 'my-fridge:favorites';
-const OWN_KEY = 'my-fridge:own-meals';
+const FRIDGE_KEY = 'matconnect:ingredients';
+const FAVORITES_KEY = 'matconnect:favorites';
+const OWN_KEY = 'matconnect:own-meals';
 
 // ---------- state: כל מה שמשתנה באפליקציה ----------
 let fridge = loadList(FRIDGE_KEY); // המצרכים שיש בבית: [{ name, api }]
