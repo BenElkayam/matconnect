@@ -19,7 +19,7 @@ const HARD_SIGNS = [
   { points: 1, text: 'שני דברים במקביל', test: (meal) => mentions(meal, /meanwhile|for the (sauce|filling|topping|dressing|marinade)|בינתיים|מחבת נפרדת/) },
   { points: 1, text: 'עיצוב ביד או ציפוי', test: (meal) => mentions(meal, /patties|into balls|meatballs|skewer|breadcrumbs|dredge|קציצות|כדורים|לביבות|קורצים|מצפים|ציפוי/) },
   { points: 2, text: 'בצק', test: (meal) => mentions(meal, /dough|knead|yeast|pastry|בצק|שמרים|מרדדים/) },
-  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את הפלפלים|כל)|מגלגלים|מילוי|מלית/) },
+  { points: 2, text: 'מילוי או גלגול', test: (meal) => mentions(meal, /stuff|filling|wrapper|roll (it |them )?up|ממלאים (אותם|את הפלפלים|כל)|מילוי|מלית/) },
   { points: 2, text: 'טיגון בשמן עמוק', test: (meal) => mentions(meal, /deep.?(fat|fry|fried|pan)|(inch(es)?|cm) of [a-z ]*oil|oil reaches|(טיגון|שמן) עמוק/) },
   { points: 3, text: 'שלב עדין, כמו קצף ביצים, קרמל או ג\'לטין', test: (meal) => mentions(meal, /egg whites|peaks|caramel(?!i)|curdl|gelatin|חלבונים|ג'לטין/) },
 ];
@@ -57,10 +57,11 @@ function hardPoints(meal) {
   return HARD_SIGNS.filter((sign) => sign.test(meal)).reduce((sum, sign) => sum + sign.points, 0);
 }
 
-// הרמה הראשונה שהנקודות של המתכון נכנסות בה
+// הרמה הראשונה שהנקודות של המתכון נכנסות בה.
+// במתכון שהנקודות מטעות בו הרמה נקבעה ביד, והיא כתובה בשדה level בקובץ הנתונים
 function findLevel(meal) {
   const points = hardPoints(meal);
-  return LEVELS.find((level) => points <= level.max);
+  return LEVELS.find((level) => level.id === meal.level) ?? LEVELS.find((level) => points <= level.max);
 }
 
 // ---------- זמן ----------
