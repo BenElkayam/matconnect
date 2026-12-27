@@ -25,7 +25,7 @@ const FOODS = [
   { names: ['שאלוט'], api: ['Shallots', 'Challots'] },
   { names: ['שום'], api: ['Garlic', 'Garlic Clove', 'Minced Garlic'] },
   { names: ['תפוחי אדמה', 'תפוח אדמה', 'תפוד', 'תפודים'], api: ['Potatoes', 'Small Potatoes', 'Floury Potatoes'] },
-  { names: ['גזר', 'גזרים'], api: ['Carrots'] },
+  { names: ['גזר', 'גזרים'], api: ['Carrots', 'Carrot'] },
   { names: ['מלפפונים', 'מלפפון'], api: ['Cucumber'] },
   { names: ['פלפל אדום', 'פלפל', 'גמבה'], api: ['Red Pepper'] },
   { names: ['פלפל ירוק'], api: ['Green Pepper'] },

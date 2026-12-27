@@ -28,6 +28,7 @@ body {
   color: var(--ink);
   font-family: 'Segoe UI', 'Heebo', 'Arial Hebrew', Arial, sans-serif;
   line-height: 1.5;
+  overflow-wrap: anywhere; /* מילה ארוכה מאוד נשברת לשורה חדשה */
 }
 
 h1,
