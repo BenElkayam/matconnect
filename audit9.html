@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>audit9</title><pre id="o">...</pre><script>
+(async()=>{const L=[...'abcdefghijklmnopqrstuvwxyz1'];const a=await Promise.all(L.map(l=>fetch('https://www.themealdb.com/api/json/v1/1/search.php?f='+l).then(r=>r.json())));
+const m=a.flatMap(d=>d.meals||[]);document.getElementById('o').textContent='AUDITDONE '+m.length+' '+m.map(x=>x.strMeal).join('|')+' ##GARNISH## '+m.flatMap(x=>Array.from({length:20},(_,i)=>[x['strIngredient'+(i+1)],x['strMeasure'+(i+1)]])).filter(([n,q])=>n&&/garnish|serve|option/i.test(q||'')).map(x=>x.join('~')).join('|')})()
+</script></html>
