@@ -258,9 +258,9 @@ h1 {
 .food-icon {
   height: var(--stand);
   font-size: 2.7rem;
-  line-height: var(--stand);
-  opacity: 0.45;
-  filter: grayscale(0.7);
+  line-height: calc(var(--stand) + 18px); /* מוריד את האייקון עד הזכוכית */
+  opacity: 0.55;
+  filter: grayscale(0.6);
 }
 
 .food span:last-child {
@@ -278,7 +278,7 @@ h1 {
 /* מצרך שיש בבית: בצבע מלא, עם צל על הזכוכית ותווית צהובה עם ✓, כדי שלא יסתמכו רק על הצבע */
 .food[aria-pressed='true'] .food-icon {
   opacity: 1;
-  filter: drop-shadow(0 5px 3px rgb(33 49 43 / 40%));
+  filter: drop-shadow(0 4px 2px rgb(33 49 43 / 40%));
 }
 
 .food[aria-pressed='true'] span:last-child {
@@ -443,6 +443,7 @@ summary {
 /* המדפים שבדלת: ציור אחד עם בקבוקים וצנצנות */
 .door-shelves {
   width: 100%;
+  margin-bottom: 8px;
 }
 
 .bin { fill: rgb(196 220 228 / 80%); stroke: var(--white); stroke-width: 4; }
