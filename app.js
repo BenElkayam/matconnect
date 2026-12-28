@@ -180,9 +180,9 @@ function toHebrew(name) {
   return DICTIONARY.get(key)?.names[0] ?? key;
 }
 
-// "ביצים, בצל" ← ['ביצים', 'בצל']
+// "ביצים, בצל" ← ['ביצים', 'בצל']. גם שורה חדשה (\n) מפרידה בין מצרכים
 function splitWords(text) {
-  return text.split(/[,;]/).map((word) => word.trim()).filter((word) => word !== '');
+  return text.split(/[,;\n]/).map((word) => word.trim()).filter((word) => word !== '');
 }
 
 // ---------- שרת ----------
@@ -565,7 +565,10 @@ async function readImage(file) {
   const canvas = document.createElement('canvas');
   canvas.width = picture.width * scale;
   canvas.height = picture.height * scale;
-  canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = 'white'; // ב-JPEG אין שקיפות. בלי רקע לבן, החלקים השקופים יוצאים שחורים
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.8);
 }
 
