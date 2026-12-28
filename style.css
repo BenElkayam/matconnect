@@ -15,7 +15,11 @@
   --muted: #55665f;
   --line: #d5e0dc;
   --soft: #f2f7f5;
-  --glass: #e4f0f3; /* המדפים והמגירה */
+  --glass: #e4f0f3;
+  --frame-light: #2f8f6d; /* הצד של המקרר שהאור פוגע בו */
+  --inside: #f7fbfc; /* הדופן הפנימית, ליד המנורה */
+  --inside-dark: #d3e2e7; /* הדופן הפנימית, רחוק מהמנורה */
+  --glass-edge: #a9c8d2; /* שפת הזכוכית של המדף */
   --white: #ffffff;
   --radius: 24px;
   --title-font: 'Fredoka', 'Rubik', 'Arial Hebrew', Arial, sans-serif;
@@ -158,62 +162,126 @@ h1 {
 }
 
 /* ---------- המקרר ---------- */
+/* שני רקעים: הפנימי מצייר את תוך המקרר, והחיצוני את הגוף הירוק (במקום צבע אחיד למסגרת) */
 .fridge {
   position: relative; /* הדלת מונחת מעל המקרר */
   flex: 1;
   min-width: 0;
-  padding: 26px 30px 24px;
-  border: 14px solid var(--frame);
-  border-radius: 44px;
-  background: var(--white);
+  padding: 34px 30px 26px;
+  border: 18px solid transparent;
+  border-radius: 46px;
+  background:
+    radial-gradient(ellipse at top, #fff8dc, transparent 55%) padding-box,
+    linear-gradient(var(--inside), var(--inside-dark)) padding-box,
+    linear-gradient(100deg, var(--frame), var(--frame-light) 45%, var(--frame)) border-box;
+  box-shadow:
+    inset 0 0 0 3px var(--white),
+    inset 0 0 38px rgb(12 58 42 / 28%),
+    0 26px 34px -14px rgb(33 49 43 / 45%);
   color: var(--ink);
   perspective: 1600px; /* עומק, כדי שהדלת תיראה כמו דלת */
+}
+
+/* המנורה */
+.fridge::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 60px);
+  width: 120px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 0 22px 10px #ffe9a6;
+}
+
+/* הרגליים */
+.fridge::after {
+  content: '';
+  position: absolute;
+  right: 50px;
+  bottom: -30px;
+  left: 50px;
+  height: 12px;
+  background:
+    linear-gradient(var(--ink) 0 0) left / 64px 100% no-repeat,
+    linear-gradient(var(--ink) 0 0) right / 64px 100% no-repeat;
 }
 
 .fridge h2 {
   font-size: 2.2rem;
 }
 
-/* --shelf הוא גובה המצרכים. הרקע מצייר מדף מתחת לכל שורה */
+/* הרקע מצייר מדף לכל שורה: מקום למצרכים, שפת זכוכית עם השמות, וצל מתחת */
 #shelves {
-  --shelf: 94px;
+  --stand: 66px; /* המקום שבו המצרך עומד */
+  --edge: 42px; /* שפת המדף, עם שמות המצרכים */
+  --gap: 14px; /* הצל שמתחת למדף */
+  --top: calc(var(--stand) + var(--edge));
   display: flex;
   flex-wrap: wrap;
-  margin-top: 10px;
-  background: repeating-linear-gradient(transparent 0 var(--shelf), var(--glass) 0 calc(var(--shelf) + 8px), transparent 0 calc(var(--shelf) + 10px));
+  margin: 12px -30px 0; /* המדפים מגיעים עד הדפנות */
+  padding: 0 14px;
+  background: repeating-linear-gradient(
+    transparent 0 var(--stand),
+    var(--white) 0 calc(var(--stand) + 3px),
+    var(--glass) 0 calc(var(--top) - 4px),
+    var(--glass-edge) 0 var(--top),
+    rgb(33 49 43 / 22%) 0,
+    transparent calc(var(--top) + var(--gap))
+  );
 }
 
+/* מצרך: האייקון עומד על המדף, והשם כתוב על השפה */
 .food {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
   width: 12.5%; /* שמונה מצרכים במדף */
-  height: var(--shelf);
-  margin-bottom: 10px;
-  padding: 0 2px 4px;
-  border: 3px solid var(--white); /* רווח קטן בין שני מצרכים מסומנים */
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  min-height: 0;
+  height: var(--top);
+  margin-bottom: var(--gap);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
   background: none;
   color: var(--ink);
-  overflow: hidden; /* שם ארוך לא יוצא מהמדף */
-  font-size: 0.95rem;
-  line-height: 1.2;
+  font-size: 0.92rem;
+  line-height: 1.1;
 }
 
 .food:hover {
-  background: var(--soft);
+  background: rgb(255 255 255 / 60%);
 }
 
+/* מצרך שלא סומן נראה חיוור, כאילו הוא עוד לא במקרר */
 .food-icon {
-  font-size: 2.6rem;
-  line-height: 1.15;
+  height: var(--stand);
+  font-size: 2.7rem;
+  line-height: calc(var(--stand) + 18px); /* מוריד את האייקון עד הזכוכית */
+  opacity: 0.65;
+  filter: grayscale(0.6);
 }
 
-/* מצרך שיש בבית: רקע צהוב ו-✓ ליד השם, כדי שלא יסתמכו רק על הצבע */
-.food[aria-pressed='true'] {
+.food span:last-child {
+  align-content: center; /* שם קצר באמצע הגובה, ושם ארוך בשתי שורות */
+  max-width: calc(100% - 4px); /* רווח בין שתי תוויות */
+  height: calc(var(--edge) - 8px);
+  margin-top: 3px;
+  padding: 0 8px;
+  overflow: hidden; /* שם ארוך לא יוצא מהמדף */
+  border-radius: 8px;
+}
+
+/* מצרך שיש בבית: בצבע מלא, עם צל על הזכוכית ותווית צהובה עם ✓, כדי שלא יסתמכו רק על הצבע */
+.food[aria-pressed='true'] .food-icon {
+  opacity: 1;
+  filter: drop-shadow(0 4px 2px rgb(33 49 43 / 40%));
+}
+
+.food[aria-pressed='true'] span:last-child {
   background: var(--yolk);
+  box-shadow: 0 1px 3px rgb(33 49 43 / 45%);
   font-weight: 700;
 }
 
@@ -222,20 +290,35 @@ h1 {
 }
 
 /* מצרך שעומד להתקלקל: מסגרת אדומה */
-.food.urgent {
-  border-color: var(--tomato);
+.food.urgent span:last-child {
+  outline: 3px solid var(--tomato);
 }
 
 #more-foods {
   display: none; /* רק בטלפון */
 }
 
-/* המגירה */
+/* המגירה: חזית שקופה, ולמעלה ידית */
 #search-form {
+  position: relative;
   margin-top: 14px;
-  padding: 14px 18px 18px;
-  border-radius: 22px;
-  background: var(--glass);
+  padding: 30px 18px 18px;
+  border: 3px solid var(--white);
+  border-radius: 14px 14px 24px 24px;
+  background: linear-gradient(rgb(255 255 255 / 85%), rgb(196 220 228 / 75%));
+  box-shadow: 0 8px 14px -6px rgb(33 49 43 / 45%), inset 0 -10px 18px -12px rgb(33 49 43 / 35%);
+}
+
+#search-form::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 70px);
+  width: 140px;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(var(--glass-edge), var(--white));
+  box-shadow: inset 0 2px 3px rgb(33 49 43 / 40%);
 }
 
 .search-row {
@@ -297,12 +380,13 @@ summary {
 /* הדלת הסגורה: נפתחת פעם אחת, ולא חוסמת לחיצות */
 .door {
   position: absolute;
-  inset: -14px;
+  inset: -18px; /* מכסה גם את המסגרת */
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 44px;
-  background: var(--door);
+  border-radius: 46px;
+  background: linear-gradient(100deg, var(--frame), var(--frame-light) 40%, var(--door));
   transform-origin: left;
   backface-visibility: hidden;
   pointer-events: none;
@@ -321,7 +405,8 @@ summary {
   width: 14px;
   height: 130px;
   border-radius: 999px;
-  background: var(--yolk);
+  background: linear-gradient(90deg, #8d9a96, var(--white) 45%, #8d9a96); /* מתכת */
+  box-shadow: -4px 6px 8px rgb(12 58 42 / 50%);
 }
 
 @keyframes open-door {
@@ -331,24 +416,51 @@ summary {
   }
 }
 
-/* הצד הפנימי של הדלת הפתוחה, במסך רחב */
+/* הצד הפנימי של הדלת הפתוחה, במסך רחב. האטם הוא הקו הבהיר שבתוך המסגרת */
 .open-door {
   flex: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  width: 270px;
-  margin: 18px 0;
-  border: 14px solid var(--door);
-  border-radius: 44px 10px 10px 44px;
-  background: var(--glass);
-  transform: perspective(1100px) rotateY(20deg);
+  justify-content: space-between;
+  width: 290px;
+  margin: 14px 0;
+  padding: 26px 0 0;
+  border: 18px solid var(--door);
+  border-radius: 46px 8px 8px 46px;
+  background: linear-gradient(90deg, var(--inside), var(--inside-dark));
+  box-shadow: inset 0 0 0 7px var(--white), inset 0 0 26px rgb(12 58 42 / 35%), -12px 22px 26px -10px rgb(33 49 43 / 45%);
+  transform: perspective(1100px) rotateY(22deg);
   transform-origin: right;
+  animation: door-lands 0.45s 1.2s ease-out backwards; /* מתחילה כשהדלת הסגורה נעלמת */
+}
+
+@keyframes door-lands {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(85deg);
+  }
 }
 
 .hero-art {
-  width: 200px;
+  width: 130px;
 }
+
+/* המדפים שבדלת: ציור אחד עם בקבוקים וצנצנות */
+.door-shelves {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.bin { fill: rgb(196 220 228 / 80%); stroke: var(--white); stroke-width: 4; }
+.cap { fill: var(--ink); }
+.milk { fill: var(--white); stroke: var(--glass-edge); stroke-width: 2; }
+.ketchup { fill: var(--tomato); }
+.mustard { fill: var(--yolk); }
+.bottle { fill: var(--herb); }
+.jam { fill: var(--tomato-dark); }
+.egg { fill: #f3d9b8; }
+.sticker { fill: var(--white); }
 
 .fork { fill: none; stroke: var(--herb); stroke-width: 26; stroke-linecap: round; }
 .plug-body { fill: var(--herb); }
@@ -375,7 +487,7 @@ summary {
   bottom: 12px;
   z-index: 1;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end; /* מתחת לדלת, כדי לא לכסות את הכפתורים שבמקרר */
   margin-top: 20px;
   pointer-events: none; /* רק הכפתור עצמו לחיץ */
 }
@@ -770,6 +882,10 @@ footer a {
 
 /* ---------- טאבלט ---------- */
 @media (max-width: 1000px) {
+  .go-row {
+    justify-content: center;
+  }
+
   .open-door {
     display: none;
   }
@@ -817,9 +933,25 @@ footer a {
   }
 
   .fridge {
-    padding: 14px 12px 10px;
-    border-width: 8px;
-    border-radius: 30px;
+    padding: 22px 12px 4px;
+    border-width: 10px;
+    border-radius: 32px;
+    /* הדלת הפתוחה לא נכנסת בטלפון, ולכן רואים רק את הקצה שלה */
+    box-shadow:
+      inset 0 0 0 2px var(--white),
+      inset 0 0 24px rgb(12 58 42 / 28%),
+      -7px 5px 0 -1px var(--door),
+      0 20px 24px -12px rgb(33 49 43 / 45%);
+  }
+
+  .fridge::after {
+    bottom: -21px;
+    height: 10px;
+  }
+
+  .door {
+    inset: -10px;
+    border-radius: 32px;
   }
 
   .fridge h2 {
@@ -827,16 +959,24 @@ footer a {
   }
 
   #shelves {
-    --shelf: 78px;
+    --stand: 48px;
+    --edge: 40px;
+    --gap: 10px;
+    margin-inline: -12px;
+    padding-inline: 6px;
   }
 
   .food {
     width: 25%; /* ארבעה מצרכים במדף */
-    font-size: 0.88rem;
+    font-size: 0.86rem;
+  }
+
+  .food span:last-child {
+    padding: 0 3px;
   }
 
   .food-icon {
-    font-size: 2rem;
+    font-size: 2.1rem;
   }
 
   /* שני מדפים. מצרך שכבר סומן נשאר מוצג תמיד */
@@ -850,12 +990,12 @@ footer a {
   }
 
   .go-row {
-    margin-top: 12px;
+    margin-top: 20px;
   }
 
   #search-form {
     margin-top: 6px;
-    padding: 10px 12px 12px;
+    padding: 24px 12px 12px;
   }
 
   .questions {
@@ -902,6 +1042,7 @@ footer a {
     display: none;
   }
 
+  .open-door,
   .cable,
   .skeleton-image,
   .skeleton-line {

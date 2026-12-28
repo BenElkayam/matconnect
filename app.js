@@ -145,13 +145,16 @@ function saveList(key, list) {
 function toFoodName(word) {
   const text = word
     .replace(/[׳’]/g, "'").replace(/[״”]/g, '"') // גרש וגרשיים עבריים הופכים לרגילים
-    .replace(/[.\u200e\u200f]/g, '') // נקודה וסימני כיוון נסתרים שמגיעים מהעתקה
+    .replace(/[.:\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '') // נקודה, נקודתיים וסימני כיוון נסתרים שמגיעים מהעתקה
+    .replace(/^[-–•*]\s*/, '') // מקף או עיגול בתחילת שורה של רשימה
     .replace(/\s+/g, ' ') // כמה רווחים הופכים לאחד
     .trim()
     .toLowerCase();
   // "ברוקולי קפוא" או "3 ביצים": אם השם המלא לא מוכר, מנסים בלי כמויות ומילות תיאור
-  const short = text.split(' ').filter((part) => !/^[\d/½¼¾%-]+$/.test(part) && !EXTRA_WORDS.includes(part)).join(' ');
-  const name = [text, `${text}s`, `${text}es`, short].find((option) => DICTIONARY.has(option)); // apple מוצא את Apples
+  const parts = text.split(' ').filter((part) => !/^[\d/½¼¾%-]+$/.test(part));
+  const withColor = parts.filter((part) => COLOR_WORDS.includes(part) || !EXTRA_WORDS.includes(part)).join(' '); // "בצל ירוק קצוץ" הוא בצל ירוק, לא בצל
+  const short = parts.filter((part) => !EXTRA_WORDS.includes(part)).join(' ');
+  const name = [text, `${text}s`, `${text}es`, withColor, short].find((option) => DICTIONARY.has(option)); // apple מוצא את Apples
   return name ? toHebrew(name) : null;
 }
 
@@ -182,14 +185,20 @@ function toHebrew(name) {
 
 // "ביצים, בצל" ← ['ביצים', 'בצל']. גם שורה חדשה (\n) מפרידה בין מצרכים
 function splitWords(text) {
-  return text.split(/[,;\n]/).map((word) => word.trim()).filter((word) => word !== '');
+  return text.split(/[,;\n]/).map((word) => word.trim()).filter((word) => word !== '').flatMap(splitAnd);
+}
+
+// "ביצים וחלב" ← ['ביצים', 'חלב']. מפרידים רק אם כל חלק הוא מצרך מוכר
+function splitAnd(text) {
+  const parts = text.split(/\s+ו(?=\S)/);
+  return toFoodName(text) === null && parts.every(toFoodName) ? parts : [text];
 }
 
 // ---------- שרת ----------
 // כל המתכונים ששמם מתחיל באות מסוימת. כל הפניות לשרת עוברות כאן
 async function fetchMeals(letter) {
   // אם אין תשובה אחרי 15 שניות, fetch נכשלת ועוברים ל-catch
-  const res = await fetch(`${API}/search.php?f=${letter}`, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(`${API}/search.php?f=${letter}`, { signal: AbortSignal.timeout?.(15000) });
   if (!res.ok) {
     throw new Error(`השרת החזיר שגיאה ${res.status}`);
   }
@@ -208,7 +217,7 @@ function normalizeMeal(meal) {
 
   return {
     id: String(meal.idMeal ?? ''),
-    name: DISH_NAMES[meal.strMeal?.trim()] ?? meal.strMeal, // למנות מוכרות יש שם בעברית
+    name: DISH_NAMES[String(meal.strMeal).trim()] ?? meal.strMeal, // למנות מוכרות יש שם בעברית
     english: meal.strMeal,
     image: meal.strMealThumb,
     category: isText(meal.strCategory) ? meal.strCategory : 'Miscellaneous',
@@ -242,19 +251,30 @@ function mergeRecipes(fromServer) {
   return all.filter((meal, i) => dishes.indexOf(dishes[i]) === i);
 }
 
+// ניסיון שני לבקשה שנכשלה. אם השרת לא ענה 15 שניות, לא מחכים לו עוד פעם
+async function fetchTwice(letter) {
+  try {
+    return await fetchMeals(letter);
+  } catch (err) {
+    if (err.name === 'TimeoutError') throw err;
+    return fetchMeals(letter);
+  }
+}
+
 // טוענת את כל המתכונים פעם אחת. אחרי זה החיפוש והסינון עובדים על המערך, בלי לחכות לשרת
 async function loadRecipes() {
   loading = true;
   error = '';
+  brokenPictures = []; // אולי עכשיו התמונות ייטענו
   render();
   try {
     // כל הבקשות יוצאות יחד, וכל אחת מקבלת ניסיון שני. allSettled מחכה לכולן, גם אם אחת נכשלה
-    const answers = await Promise.allSettled(LETTERS.map((letter) => fetchMeals(letter).catch(() => fetchMeals(letter))));
+    const answers = await Promise.allSettled(LETTERS.map(fetchTwice));
     const arrived = answers.filter((answer) => answer.status === 'fulfilled').flatMap((answer) => answer.value);
     const failed = answers.find((answer) => answer.status === 'rejected');
 
     const fromServer = arrived.map(normalizeMeal).filter(isMeal);
-    if (fromServer.length > 0) recipes = mergeRecipes(fromServer);
+    if (fromServer.length > 0) recipes = mergeRecipes([...fromServer, ...recipes]); // מה שכבר הגיע נשאר
     if (failed) throw failed.reason;
     if (fromServer.length === 0) throw new Error('הנתונים מהשרת הגיעו במבנה לא מוכר');
   } catch (err) {
@@ -303,7 +323,7 @@ function findAtHome(apiName) {
   const name = toHebrew(apiName);
   if (BASIC_NAMES.includes(name)) return name;
   const foods = homeFoods();
-  if (MIXES[name]?.every((part) => foods.includes(part))) return MIXES[name].join(' ו'); // קמח ואבקת אפייה במקום קמח תופח
+  if (Object.hasOwn(MIXES, name) && MIXES[name].every((part) => foods.includes(part))) return MIXES[name].join(' ו'); // קמח ואבקת אפייה במקום קמח תופח
   return foods.includes(name) ? name : foods.find((food) => covers(food, name));
 }
 
@@ -368,7 +388,9 @@ function soundKey(text) {
     .replace(/[^a-z0-9א-ת\s]/g, '')
     .replace(/[קך]/g, 'כ').replace(/ט/g, 'ת').replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ')
     .replace(/וו/g, 'ו').replace(/יי/g, 'י')
-    .split(/\s+/).filter((word) => word !== '')
+    .split(/\s+/).filter((word) => !['', 'עמ', 'של'].includes(word)) // "עם" כבר הפכה ל"עמ"
+    .map((word) => (word.length > 3 ? word.replace(/^ו/, '') : word)) // "ואורז" הוא אורז
+    .map((word) => word.replace(/(.{2,})ות$/, '$1ה').replace(/(.{2,})ימ$/, '$1')) // "עוגות" ו"סלטים" הם עוגה וסלט
     .map((word) => word.replace(/ת$/, 'ה')) // "עוגת שוקולד" היא עוגה
     .map((word) => (word.length > 4 ? word.replace(/[האו]+$/, '') : word));
 }
@@ -388,7 +410,7 @@ function matchesDish(meal, query) {
 // ---------- מה מציגים ----------
 // המתכונים לפני הסינון: המועדפים, תוצאות החיפוש לפי שם, או מה שמתאים למקרר
 function allMeals() {
-  if (onlyFavorites) return favorites;
+  if (onlyFavorites) return favorites.map((meal) => ownMeals.find((own) => own.id === meal.id) ?? meal); // התמונה של מתכון שלכם נשמרת רק ב-ownMeals
   if (dishQuery !== '') return [...ownMeals, ...recipes].filter((meal) => matchesDish(meal, dishQuery));
   if (homeFoods().length === 0) return ownMeals;
   return [...ownMeals, ...recipes.filter((meal) => usedFoods(meal).length > 0 || missingNames(meal).length === 0)];
@@ -451,6 +473,14 @@ function addFoods(text) {
   if (words.length === 0) notice = 'כתבו מצרך אחד לפחות.';
   saveList(FRIDGE_KEY, fridge);
   showRecipes();
+}
+
+// לחיצה על הצעה: שאר ההצעות נשארות
+function addSimilar(name) {
+  const rest = similarFoods.filter((food) => food !== name);
+  addFoods(name);
+  similarFoods = rest;
+  render();
 }
 
 function removeFood(name) {
@@ -543,7 +573,7 @@ function toggleFavorite(meal) {
   notice = '';
   favorites = isFavorite(meal.id)
     ? favorites.filter((item) => item.id !== meal.id)
-    : [...favorites, meal];
+    : [...favorites, meal.category === 'Own' ? { ...meal, image: '' } : meal]; // לא שומרים את אותה תמונה פעמיים
   saveList(FAVORITES_KEY, favorites);
   render();
 }
@@ -557,24 +587,32 @@ function removeOwnMeal(id) {
   render();
 }
 
-// מקטינה את התמונה לרוחב 600 פיקסלים, כי ב-localStorage יש מקום לכ-5MB בלבד.
+// מקטינה את התמונה לרוחב 600 פיקסלים וחותכת אותה בגובה 900, כי ב-localStorage יש מקום לכ-5MB בלבד.
 // מחזירה את התמונה כטקסט (data URL), שאפשר לשמור ולשים ב-src
 async function readImage(file) {
   const picture = await createImageBitmap(file);
   const scale = Math.min(1, 600 / picture.width);
   const canvas = document.createElement('canvas');
   canvas.width = picture.width * scale;
-  canvas.height = picture.height * scale;
+  canvas.height = Math.min(900, picture.height * scale);
   const pen = canvas.getContext('2d');
   pen.fillStyle = 'white'; // ב-JPEG אין שקיפות. בלי רקע לבן, החלקים השקופים יוצאים שחורים
   pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, 0, 0, canvas.width, picture.height * scale); // מה שמתחת ל-900 נשאר מחוץ לתמונה
   return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+// הכמות שלפני שם המצרך: "200 גרם קמח" ← "200 גרם"
+function amountIn(line) {
+  const parts = line.split(/\s+/);
+  const last = parts.findLastIndex((part) => /[\d½¼¾]/.test(part) || UNIT_WORDS.includes(part.replace('״', '"').replace('׳', "'")));
+  return parts.slice(0, last + 1).join(' ').replace(/^[-–•*]\s*/, '');
 }
 
 async function addOwnMeal() {
   if (savingOwnMeal) return;
-  const words = [...new Set(splitWords(ownIngredients.value).map((word) => toFoodName(word) ?? word))]; // כל מצרך פעם אחת
+  const lines = splitWords(ownIngredients.value);
+  const words = [...new Set(lines.map((line) => toFoodName(line) ?? line))]; // כל מצרך פעם אחת
   if (ownName.value.trim() === '' || words.length === 0) {
     ownMessage = 'צריך שם ולפחות מצרך אחד.';
     render();
@@ -594,7 +632,7 @@ async function addOwnMeal() {
       area: 'Unknown',
       instructions,
       video: '',
-      ingredients: words.map((word) => ({ name: word, measure: '' })),
+      ingredients: words.map((word) => ({ name: word, measure: amountIn(lines.find((line) => toFoodName(line) === word) ?? '') })),
     };
     ownMeals = [...ownMeals, meal];
     const unknown = words.filter((word) => toFoodName(word) === null);
@@ -712,7 +750,8 @@ function createPicture(meal) {
   img.src = address;
   img.addEventListener('error', () => { // התמונה לא נטענה: מציגים אימוג'י במקומה
     brokenPictures.push(meal.id);
-    render();
+    if (openMealId === meal.id) render(); // במתכון פתוח יורד גם שם הצלם
+    else img.replaceWith(createPicture(meal)); // מחליפים רק את התמונה, בלי לצייר את כל הדף
   });
   return img;
 }
@@ -923,6 +962,7 @@ function statusText(all, groups) {
 function goResultsText(groups) {
   if (loading) return 'טוען מתכונים...';
   if (dishQuery !== '' || onlyFavorites) return 'לתוצאות ↓';
+  if (error !== '') return 'לא כל המתכונים נטענו. לפרטים ↓';
   if (groups.now.length > 0) return `אפשר להכין עכשיו ${countText(groups.now.length)} ↓`;
   if (groups.near.length > 0) return `חסר מצרך או שניים: ${countText(groups.near.length)} ↓`;
   return 'עוד אין מתכון קרוב. הוסיפו מצרך';
@@ -966,7 +1006,7 @@ function renderFridge(groups) {
   moreFoodsButton.setAttribute('aria-expanded', String(showAllFoods));
 
   setText(noticeEl, notice);
-  similarEl.replaceChildren(...similarFoods.map((name) => createButton(`similar-${name}`, '', `להוסיף ${name}`, () => addFoods(name))));
+  similarEl.replaceChildren(...similarFoods.map((name) => createButton(`similar-${name}`, '', `להוסיף ${name}`, () => addSimilar(name))));
   foodNames.replaceChildren(...FOODS.map((food) => createOption(food.names[0], '')));
 
   pantryList.replaceChildren(...STAPLES.map(createStaple));
@@ -1034,6 +1074,14 @@ searchForm.addEventListener('submit', (event) => {
   event.preventDefault(); // בלי זה הדפדפן יטען את הדף מחדש
   addFoods(searchInput.value);
   searchForm.reset(); // מנקה את השדה
+});
+
+// רשימה שהודבקה בשורות: שדה של שורה אחת מוחק את מעברי השורה, אז שמים פסיק במקומם
+searchInput.addEventListener('paste', (event) => {
+  const text = event.clipboardData.getData('text').trim();
+  if (!text.includes('\n')) return;
+  event.preventDefault();
+  searchInput.setRangeText(text.replace(/\s*\n\s*/g, ', '), searchInput.selectionStart, searchInput.selectionEnd, 'end');
 });
 
 moreFoodsButton.addEventListener('click', () => {
