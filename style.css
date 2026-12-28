@@ -215,7 +215,7 @@ h1 {
 /* הרקע מצייר מדף לכל שורה: מקום למצרכים, שפת זכוכית עם השמות, וצל מתחת */
 #shelves {
   --stand: 66px; /* המקום שבו המצרך עומד */
-  --edge: 38px; /* שפת המדף, עם שמות המצרכים */
+  --edge: 42px; /* שפת המדף, עם שמות המצרכים */
   --gap: 14px; /* הצל שמתחת למדף */
   --top: calc(var(--stand) + var(--edge));
   display: flex;
@@ -267,7 +267,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: 100%;
+  max-width: calc(100% - 4px); /* רווח בין שתי תוויות */
   height: calc(var(--edge) - 8px);
   margin-top: 3px;
   padding: 0 8px;
@@ -959,7 +959,7 @@ footer a {
 
   #shelves {
     --stand: 48px;
-    --edge: 36px;
+    --edge: 40px;
     --gap: 10px;
     margin-inline: -12px;
     padding-inline: 6px;
