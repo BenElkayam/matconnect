@@ -259,7 +259,7 @@ h1 {
   height: var(--stand);
   font-size: 2.7rem;
   line-height: calc(var(--stand) + 18px); /* מוריד את האייקון עד הזכוכית */
-  opacity: 0.55;
+  opacity: 0.65;
   filter: grayscale(0.6);
 }
 
@@ -383,7 +383,8 @@ summary {
 /* הדלת הסגורה: נפתחת פעם אחת, ולא חוסמת לחיצות */
 .door {
   position: absolute;
-  inset: -18px;
+  inset: -18px; /* מכסה גם את המסגרת */
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -923,7 +924,7 @@ footer a {
   }
 
   .fridge {
-    padding: 24px 12px 10px;
+    padding: 22px 12px 4px;
     border-width: 10px;
     border-radius: 32px;
     /* הדלת הפתוחה לא נכנסת בטלפון, ולכן רואים רק את הקצה שלה */
@@ -935,8 +936,13 @@ footer a {
   }
 
   .fridge::after {
-    bottom: -20px;
+    bottom: -21px;
     height: 10px;
+  }
+
+  .door {
+    inset: -10px;
+    border-radius: 32px;
   }
 
   .fridge h2 {
@@ -975,7 +981,7 @@ footer a {
   }
 
   .go-row {
-    margin-top: 12px;
+    margin-top: 20px;
   }
 
   #search-form {
