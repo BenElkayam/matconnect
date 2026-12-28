@@ -435,6 +435,14 @@ summary {
   box-shadow: inset 0 0 0 7px var(--white), inset 0 0 26px rgb(12 58 42 / 35%), -12px 22px 26px -10px rgb(33 49 43 / 45%);
   transform: perspective(1100px) rotateY(22deg);
   transform-origin: right;
+  animation: door-lands 0.45s 1.2s ease-out backwards; /* מתחילה כשהדלת הסגורה נעלמת */
+}
+
+@keyframes door-lands {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(85deg);
+  }
 }
 
 .hero-art {
@@ -1033,6 +1041,7 @@ footer a {
     display: none;
   }
 
+  .open-door,
   .cable,
   .skeleton-image,
   .skeleton-line {
