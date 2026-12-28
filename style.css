@@ -264,9 +264,7 @@ h1 {
 }
 
 .food span:last-child {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  align-content: center; /* שם קצר באמצע הגובה, ושם ארוך בשתי שורות */
   max-width: calc(100% - 4px); /* רווח בין שתי תוויות */
   height: calc(var(--edge) - 8px);
   margin-top: 3px;
@@ -288,8 +286,7 @@ h1 {
 }
 
 .food[aria-pressed='true'] span:last-child::before {
-  content: '✓' / '';
-  margin-inline-end: 4px;
+  content: '✓ ' / '';
 }
 
 /* מצרך שעומד להתקלקל: מסגרת אדומה */
@@ -971,7 +968,7 @@ footer a {
   }
 
   .food span:last-child {
-    padding: 0 4px;
+    padding: 0 3px;
   }
 
   .food-icon {
