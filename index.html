@@ -116,6 +116,17 @@
     </section>
 
     <section class="questions" aria-label="סינון">
+      <div class="question wide" role="group" aria-labelledby="type-title">
+        <h2 id="type-title" tabindex="-1">מה בא לכם?</h2>
+        <div class="filter-row">
+          <div id="type-filters" class="filter-row"></div>
+          <div class="filter">
+            <label for="area">מאיזה מטבח</label>
+            <select id="area"></select>
+          </div>
+        </div>
+      </div>
+
       <div class="question" role="group" aria-labelledby="level-title">
         <h2 id="level-title" tabindex="-1">כמה להשקיע?</h2>
         <div id="level-filters" class="filter-row"></div>
@@ -127,18 +138,9 @@
         <details>
           <summary id="more-title">עוד</summary>
           <div id="more-filters" class="filter-row"></div>
-          <div class="selects">
-            <div class="filter">
-              <label for="category">סוג המנה</label>
-              <select id="category"></select>
-            </div>
-            <div class="filter">
-              <label for="area">מטבח</label>
-              <select id="area"></select>
-            </div>
-          </div>
           <h3>איך זה מחושב?</h3>
           <ul class="rules">
+            <li>מה נכנס לרשימה: מתכון שצריך בו לפחות 3 מצרכים, בלי לספור את רשימת הבסיס שבתחתית הדף ומצרכים שלא חובה. מתכון שלכם נכנס תמיד.</li>
             <li>מה חסר: מצרך שמופיע במתכון ולא במקרר, לא במזווה ולא ברשימת הבסיס שבתחתית הדף. מצרך דומה נחשב, למשל בצל במקום שאלוט, וכתוב לידו מה יש לכם. מצרך להגשה או לקישוט לא נספר.</li>
             <li>רמת קושי: סופרים נקודות. נקודה על הרבה מצרכים, הרבה שלבים, טיגון, בישול, תנור, עיצוב ביד או שני דברים במקביל. שתיים על בצק, מילוי או טיגון בשמן עמוק, ושלוש על שלב עדין כמו קצף ביצים. עד 2 נקודות זה קל, 3 או 4 זה בינוני, ומעל זה מושקע.</li>
             <li>זמן: מוצג רק כשהוא כתוב במקור. "לוקח יותר משעה" מופיע כשההוראות כוללות המתנה או בישול ארוך, גם במתכון קל.</li>

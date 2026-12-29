@@ -1,5 +1,6 @@
 const API = 'https://www.themealdb.com/api/json/v1/1';
 const LETTERS = [...'abcdefghijklmnopqrstuvwxyz1']; // ה-API נותן מתכונים לפי התו הראשון בשם. יש אחד שמתחיל ב-1
+const MIN_FOODS = 3; // מתכון עם פחות מצרכים מזה לא נכנס לרשימה
 const PAGE_SIZE = 12; // כמה מתכונים מציגים בכל קבוצה, וכמה נוספים בכל לחיצה על "להציג עוד"
 const FRIDGE_KEY = 'matconnect:ingredients';
 const PANTRY_KEY = 'matconnect:pantry';
@@ -16,11 +17,11 @@ const BASIC_NAMES = FOODS.filter((food) => food.basic).map((food) => food.names[
 
 const SHELF_FOODS = Object.keys(ICONS).slice(0, 16); // המצרכים שמופיעים תמיד על המדפים
 
-// התוצאות מחולקות לקבוצות לפי כמה מצרכים חסרים. max = עד כמה, start = כמה מתכונים מוצגים בהתחלה
+// התוצאות מחולקות לקבוצות לפי כמה מצרכים חסרים. max = עד כמה
 const RESULT_GROUPS = [
-  { id: 'now', title: 'אפשר להכין עכשיו', max: 0, start: PAGE_SIZE },
-  { id: 'near', title: 'חסר מצרך אחד או שניים', max: 2, start: PAGE_SIZE },
-  { id: 'far', title: 'חסרים 3 מצרכים ויותר', max: Infinity, start: 0 },
+  { id: 'now', title: 'אפשר להכין עכשיו', max: 0 },
+  { id: 'near', title: 'חסר מצרך אחד או שניים', max: 2 },
+  { id: 'far', title: 'חסרים 3 מצרכים ויותר', max: Infinity },
 ];
 
 // ---------- state: כל מה שמשתנה באפליקציה ----------
@@ -36,14 +37,14 @@ let error = '';
 let notice = ''; // הודעה ליד טופס המצרכים
 let similarFoods = []; // הצעות למילה שלא הכרנו
 let ownMessage = ''; // הודעה ליד טופס המתכון שלי
+let dishType = 'all'; // סוג המנה שנבחר: 'all', 'soup', 'meat' ועוד, לפי TYPES
 let level = 'all'; // רמת הקושי שנבחרה: 'all', 'easy', 'medium' או 'hard'
-let category = 'all'; // סוג המנה שנבחר
 let area = 'all'; // המטבח שנבחר
 let labels = loadList(LABELS_KEY, isLabel); // ה-id של המאפיינים שנבחרו בסינון. נשמר, כי מי ששומר כשרות שומר תמיד
 let onlyFavorites = false;
 let showAllFoods = false; // בטלפון מוצגים שני מדפים, עד שלוחצים על "עוד מצרכים"
-let limits = startLimits(); // כמה מתכונים מציגים עכשיו בכל קבוצה: { now: 12, near: 12, far: 0 }
 let dishQuery = ''; // שם המנה שמחפשים. כשהוא לא ריק, מחפשים בכל המתכונים ולא רק לפי המקרר
+let limits = startLimits(); // כמה מתכונים מציגים עכשיו בכל קבוצה: { now: 12, near: 12, far: 0 }
 let openMealId = null; // המתכון שפתוח עכשיו
 let savingOwnMeal = false; // כדי שלחיצה כפולה לא תשמור פעמיים
 let brokenPictures = []; // ה-id של מתכונים שהתמונה שלהם לא נטענה
@@ -68,11 +69,11 @@ const dishForm = document.querySelector('#dish-form');
 const dishInput = document.querySelector('#dish-input');
 const dishNames = document.querySelector('#dish-names');
 const clearDishButton = document.querySelector('#clear-dish');
+const typeFilters = document.querySelector('#type-filters');
 const levelFilters = document.querySelector('#level-filters');
 const mainFilters = document.querySelector('#main-filters');
 const moreFilters = document.querySelector('#more-filters');
 const moreTitle = document.querySelector('#more-title');
-const categorySelect = document.querySelector('#category');
 const areaSelect = document.querySelector('#area');
 const clearFiltersButton = document.querySelector('#clear-filters');
 const basicsEl = document.querySelector('#basics');
@@ -243,10 +244,10 @@ function dishKey(name) {
   return name.toLowerCase().replace(/\brecipe\b/g, '').replace(/[\s,.!'’&()-]/g, '');
 }
 
-// מאחדת את כל המקורות לרשימה אחת. מנה שכבר יש בעברית לא נכנסת שוב מהשרת
+// מאחדת את כל המקורות לרשימה אחת, בלי מתכונים קצרים מדי. מנה שכבר יש בעברית לא נכנסת שוב מהשרת
 function mergeRecipes(fromServer) {
   const inHebrew = [...ISRAELI_RECIPES, ...WEB_RECIPES].map(normalizeWebRecipe);
-  const all = [...inHebrew, ...fromServer];
+  const all = [...inHebrew, ...fromServer].filter((meal) => neededNames(meal).length >= MIN_FOODS);
   const dishes = all.map((meal) => dishKey(meal.english ?? meal.name));
   return all.filter((meal, i) => dishes.indexOf(dishes[i]) === i);
 }
@@ -287,8 +288,9 @@ async function loadRecipes() {
   render();
 }
 
+// מי שמחפש מנה, או בוחר מה בא לו כשהמקרר ריק, רוצה לראות גם מתכונים שחסר בהם הרבה
 function startLimits() {
-  return Object.fromEntries(RESULT_GROUPS.map((group) => [group.id, group.start]));
+  return { now: PAGE_SIZE, near: PAGE_SIZE, far: isBrowsing() ? PAGE_SIZE : 0 };
 }
 
 // בפעם הראשונה טוענים מהשרת, ואחר כך רק מציגים שוב
@@ -303,7 +305,7 @@ function showRecipes() {
   dishQuery = '';
   dishForm.reset();
   limits = startLimits();
-  if (homeFoods().length > 0) loadOrRender();
+  if (homeFoods().length > 0 || isBrowsing()) loadOrRender();
   else render();
 }
 
@@ -340,6 +342,12 @@ function usedFoods(meal) {
 // אלה מתוכם שצריך להציל
 function urgentFoods(meal) {
   return usedFoods(meal).filter((food) => food.urgent);
+}
+
+// המצרכים שבאמת צריך: בלי מצרכי הבסיס (שמן, מלח, תבלינים) ובלי מה שלא חובה. מצרך שכתוב פעמיים נספר פעם אחת
+function neededNames(meal) {
+  const names = meal.ingredients.filter((item) => !isOptional(item)).map((item) => toHebrew(item.name));
+  return [...new Set(names)].filter((name) => !BASIC_NAMES.includes(name));
 }
 
 function missingItems(meal) {
@@ -408,24 +416,52 @@ function matchesDish(meal, query) {
 }
 
 // ---------- מה מציגים ----------
+// האם מסתכלים על כל המתכונים, ולא רק על מה שמתאים למקרר
+function isBrowsing() {
+  return dishQuery !== '' || (fridge.length === 0 && hasChoice());
+}
+
 // המתכונים לפני הסינון: המועדפים, תוצאות החיפוש לפי שם, או מה שמתאים למקרר
 function allMeals() {
   if (onlyFavorites) return favorites.map((meal) => ownMeals.find((own) => own.id === meal.id) ?? meal); // התמונה של מתכון שלכם נשמרת רק ב-ownMeals
   if (dishQuery !== '') return [...ownMeals, ...recipes].filter((meal) => matchesDish(meal, dishQuery));
+  if (isBrowsing()) return [...ownMeals, ...recipes];
   if (homeFoods().length === 0) return ownMeals;
   return [...ownMeals, ...recipes.filter((meal) => usedFoods(meal).length > 0 || missingNames(meal).length === 0)];
 }
 
 // מתכון עובר רק אם הוא מתאים לכל מה שנבחר
 function passesFilters(meal) {
-  return (level === 'all' || findLevel(meal).id === level)
-    && (category === 'all' || meal.category === category)
+  return (dishType === 'all' || TYPES.find((type) => type.id === dishType).test(meal))
+    && (level === 'all' || findLevel(meal).id === level)
     && (area === 'all' || (meal.area ?? 'Unknown') === area)
     && LABELS.filter((label) => labels.includes(label.id)).every((label) => label.test(meal));
 }
 
+// האם בחרו סוג, רמה או מטבח
+function hasChoice() {
+  return dishType !== 'all' || level !== 'all' || area !== 'all';
+}
+
 function hasFilters() {
-  return level !== 'all' || category !== 'all' || area !== 'all' || labels.length > 0;
+  return hasChoice() || labels.length > 0;
+}
+
+// מה שבחרו, במילים: 'מרקים, מושקע, ישראלי'
+function choiceText() {
+  const names = [
+    TYPES.find((type) => type.id === dishType)?.text,
+    LEVELS.find((item) => item.id === level)?.text,
+    AREA_NAMES[area] ?? (area === 'all' ? undefined : area),
+  ];
+  return names.filter((name) => name !== undefined).join(', ');
+}
+
+// המטבחים שאפשר לבחור. כשהמקרר ריק מציעים את כולם, גם לפני שהמתכונים נטענו
+function areaChoices(all) {
+  if (fridge.length > 0 || onlyFavorites || dishQuery !== '') return all.map((meal) => meal.area ?? 'Unknown');
+  if (!loaded) return Object.keys(AREA_NAMES);
+  return [...ownMeals, ...recipes].map((meal) => meal.area ?? 'Unknown');
 }
 
 // המצרך מהמילון שחסר בהכי הרבה מתכונים ברשימה: { name: 'חלב', count: 3 }
@@ -516,15 +552,15 @@ function hasAllStaples() {
 function searchDish(text) {
   dishQuery = text.trim();
   onlyFavorites = false;
-  limits = { ...startLimits(), far: PAGE_SIZE }; // מי שמחפש מנה רוצה לראות אותה גם אם חסר לו הרבה
   clearChoices();
+  limits = startLimits();
   loadOrRender();
 }
 
 // מנקה את מה שבחרו לחיפוש הזה. כשר, צמחוני ושאר המאפיינים נשארים, כי הם נכונים גם לחיפוש הבא
 function clearChoices() {
+  dishType = 'all';
   level = 'all';
-  category = 'all';
   area = 'all';
 }
 
@@ -534,10 +570,23 @@ function clearFilters() {
   saveList(LABELS_KEY, labels);
 }
 
+// אחרי בחירה של סוג, רמה או מטבח. כשהמקרר ריק מציגים את כל המתכונים שמתאימים לבחירה
+function showChoice() {
+  limits = startLimits();
+  if (isBrowsing()) loadOrRender();
+  else render();
+}
+
+// לחיצה שנייה על אותו סוג מבטלת אותו
+function chooseType(id) {
+  dishType = dishType === id ? 'all' : id;
+  showChoice();
+}
+
 // לחיצה שנייה על אותה רמה מבטלת אותה
 function chooseLevel(id) {
   level = level === id ? 'all' : id;
-  render();
+  showChoice();
 }
 
 function toggleLabel(id) {
@@ -707,6 +756,10 @@ function createUrgent(food) {
 
 function createStaple(name) {
   return createToggle(`pantry-${name}`, 'filter-button', name, pantry.includes(name), () => togglePantry(name));
+}
+
+function createType(type) {
+  return createToggle(`type-${type.id}`, 'filter-button', type.text, dishType === type.id, () => chooseType(type.id));
 }
 
 function createLevel(option) {
@@ -949,8 +1002,9 @@ function statusText(all, groups) {
   if (onlyFavorites) return `מועדפים שמוצגים: ${found}`;
   if (dishQuery !== '' && found === 0) return `לא נמצאו מתכונים בשם "${dishQuery}". נסו שם קצר יותר או מילה אחת.`;
   if (dishQuery !== '') return `לחיפוש "${dishQuery}" נמצאו: ${countText(found)}`;
+  if (isBrowsing()) return `${choiceText()}: ${countText(found)}. סמנו מה יש במקרר כדי לראות מה חסר לכם.`;
   if (homeFoods().length === 0 && found > 0) return 'אלה המתכונים שהוספתם. לחצו על מצרך כדי לקבל עוד.';
-  if (homeFoods().length === 0) return 'המקרר ריק. לחצו על מצרך אחד לפחות כדי לקבל מתכונים.';
+  if (homeFoods().length === 0) return 'המקרר ריק. לחצו על מצרך אחד לפחות, או בחרו מה בא לכם.';
   if (found === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
   if (groups.now.length + groups.near.length === 0) return 'בכל המתכונים שנמצאו חסרים 3 מצרכים ויותר. נסו להוסיף מצרך.';
   const now = groups.now.length > 0 ? `אפשר להכין עכשיו: ${countText(groups.now.length)}. ` : '';
@@ -961,7 +1015,7 @@ function statusText(all, groups) {
 // השורה שליד המקרר: כמה מתכונים אפשר להכין עכשיו
 function goResultsText(groups) {
   if (loading) return 'טוען מתכונים...';
-  if (dishQuery !== '' || onlyFavorites) return 'לתוצאות ↓';
+  if (isBrowsing() || onlyFavorites) return 'לתוצאות ↓';
   if (error !== '') return 'לא כל המתכונים נטענו. לפרטים ↓';
   if (groups.now.length > 0) return `אפשר להכין עכשיו ${countText(groups.now.length)} ↓`;
   if (groups.near.length > 0) return `חסר מצרך או שניים: ${countText(groups.near.length)} ↓`;
@@ -1024,16 +1078,16 @@ function renderFridge(groups) {
 function renderFilters(all) {
   const mainLabels = LABELS.filter((label) => label.main);
   const moreLabels = LABELS.filter((label) => !label.main);
-  const hiddenCount = moreLabels.filter((label) => labels.includes(label.id)).length + (category === 'all' ? 0 : 1) + (area === 'all' ? 0 : 1);
+  const hiddenCount = moreLabels.filter((label) => labels.includes(label.id)).length;
 
   dishNames.replaceChildren(...[...ISRAELI_RECIPES, ...WEB_RECIPES].map((recipe) => createOption(recipe.name, '')));
   clearDishButton.hidden = dishQuery === '';
+  typeFilters.replaceChildren(...TYPES.filter((type) => type.id !== 'own' || ownMeals.length > 0).map(createType));
   levelFilters.replaceChildren(...LEVELS.map(createLevel));
   mainFilters.replaceChildren(...mainLabels.map(createLabel));
   moreFilters.replaceChildren(...moreLabels.map(createLabel));
   moreTitle.textContent = hiddenCount > 0 ? `עוד (${hiddenCount})` : 'עוד';
-  fillSelect(categorySelect, all.map((meal) => meal.category), CATEGORY_NAMES, category);
-  fillSelect(areaSelect, all.map((meal) => meal.area ?? 'Unknown'), AREA_NAMES, area);
+  fillSelect(areaSelect, areaChoices(all), AREA_NAMES, area);
   clearFiltersButton.hidden = !hasFilters();
 }
 
@@ -1064,7 +1118,7 @@ function renderResults(all, found, groups) {
     results.replaceChildren(skeletons);
     return;
   }
-  const showEmptyNow = dishQuery === '' && !onlyFavorites && homeFoods().length > 0 && found.length > 0; // להסביר למה אין מה להכין עכשיו
+  const showEmptyNow = !isBrowsing() && !onlyFavorites && homeFoods().length > 0 && found.length > 0; // להסביר למה אין מה להכין עכשיו
   const visible = RESULT_GROUPS.filter((group) => groups[group.id].length > 0 || (group.id === 'now' && showEmptyNow));
   results.replaceChildren(...visible.map((group) => createGroup(group, groups[group.id])));
 }
@@ -1097,11 +1151,6 @@ clearButton.addEventListener('click', () => {
   showRecipes();
 });
 
-categorySelect.addEventListener('change', () => {
-  category = categorySelect.value;
-  render();
-});
-
 suggestionButton.addEventListener('click', (event) => {
   if (event.detail > 1) return; // לחיצה כפולה לא תוסיף גם את ההצעה הבאה
   addFoods(suggestionButton.value);
@@ -1120,12 +1169,12 @@ clearDishButton.addEventListener('click', showRecipes);
 
 areaSelect.addEventListener('change', () => {
   area = areaSelect.value;
-  render();
+  showChoice();
 });
 
 clearFiltersButton.addEventListener('click', () => {
   clearFilters();
-  render();
+  showChoice();
 });
 
 favoritesButton.addEventListener('click', () => {
