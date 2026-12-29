@@ -988,7 +988,7 @@ function statusText(all, groups) {
 // השורה שליד המקרר: כמה מתכונים אפשר להכין עכשיו
 function goResultsText(groups) {
   if (loading) return 'טוען מתכונים...';
-  if (dishQuery !== '' || onlyFavorites) return 'לתוצאות ↓';
+  if (isBrowsing() || onlyFavorites) return 'לתוצאות ↓';
   if (error !== '') return 'לא כל המתכונים נטענו. לפרטים ↓';
   if (groups.now.length > 0) return `אפשר להכין עכשיו ${countText(groups.now.length)} ↓`;
   if (groups.near.length > 0) return `חסר מצרך או שניים: ${countText(groups.near.length)} ↓`;
@@ -1091,7 +1091,7 @@ function renderResults(all, found, groups) {
     results.replaceChildren(skeletons);
     return;
   }
-  const showEmptyNow = dishQuery === '' && !onlyFavorites && homeFoods().length > 0 && found.length > 0; // להסביר למה אין מה להכין עכשיו
+  const showEmptyNow = !isBrowsing() && !onlyFavorites && homeFoods().length > 0 && found.length > 0; // להסביר למה אין מה להכין עכשיו
   const visible = RESULT_GROUPS.filter((group) => groups[group.id].length > 0 || (group.id === 'now' && showEmptyNow));
   results.replaceChildren(...visible.map((group) => createGroup(group, groups[group.id])));
 }
