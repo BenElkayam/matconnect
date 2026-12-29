@@ -9,6 +9,7 @@ const TYPES = [
   { id: 'chicken', text: 'עוף', test: (meal) => isMadeOf(meal, ['Chicken'], ['poultry']) },
   { id: 'fish', text: 'דגים', test: (meal) => isMadeOf(meal, ['Seafood'], ['fish', 'seafood']) },
   { id: 'pasta', text: 'פסטה ואטריות', test: (meal) => meal.category === 'Pasta' || (meal.category !== 'Dessert' && isNamed(meal, /פסטה|ספגטי|אטריות|pasta|spaghetti|noodle|linguine|penne|rigatoni|lasagn|cannelloni|fett?uc|lo mein|pad (thai|see ew)|udon|chow fun|mee goreng|fideu/i)) },
+  { id: 'veggie', text: 'מנות צמחוניות', test: (meal) => ['Vegetarian', 'Vegan'].includes(meal.category) },
   { id: 'side', text: 'סלטים ותוספות', test: (meal) => meal.category === 'Side' || isNamed(meal, /סלט|salad|slaw/i) },
   { id: 'breakfast', text: 'ארוחת בוקר', test: (meal) => meal.category === 'Breakfast' },
   { id: 'dessert', text: 'קינוחים', test: (meal) => meal.category === 'Dessert' },
