@@ -1,5 +1,19 @@
-// ההערכות והמאפיינים: כמה עבודה יש במתכון, ולמי הוא מתאים.
+// סוגי המנות, ההערכות והמאפיינים: מה זה, כמה עבודה יש בו, ולמי הוא מתאים.
 // כל הפונקציות כאן מקבלות מתכון ומחזירות תשובה. הן לא משנות את ה-state ולא כותבות לדף
+
+// "מה בא לכם?" סוגי המנות. מתכון יכול להתאים לכמה סוגים: מרק עוף הוא גם מרק וגם עוף.
+// ב-API אין סוג של מרקים, ולכן מזהים אותם לפי השם. כדי להוסיף סוג מוסיפים כאן שורה
+const TYPES = [
+  { id: 'soup', text: 'מרקים', test: (meal) => isNamed(meal, /מרק|soup|chowder|bisque|bors?ch|bortsch|gazpacho|ajo blanco|\bpho\b|ramen|laksa|tom (kha|yum)|ch?orba|rosol|ribollita|pistou|tarator|thai.*broth/i) },
+  { id: 'meat', text: 'בשר', test: (meal) => isMadeOf(meal, ['Beef', 'Lamb', 'Goat', 'Pork'], ['meat', 'pork']) },
+  { id: 'chicken', text: 'עוף', test: (meal) => isMadeOf(meal, ['Chicken'], ['poultry']) },
+  { id: 'fish', text: 'דגים', test: (meal) => isMadeOf(meal, ['Seafood'], ['fish', 'seafood']) },
+  { id: 'pasta', text: 'פסטה ואטריות', test: (meal) => meal.category === 'Pasta' || (meal.category !== 'Dessert' && isNamed(meal, /פסטה|ספגטי|אטריות|pasta|spaghetti|noodle|linguine|penne|rigatoni|lasagn|cannelloni|fett?uc|lo mein|pad (thai|see ew)|udon|chow fun|mee goreng|fideu/i)) },
+  { id: 'side', text: 'סלטים ותוספות', test: (meal) => meal.category === 'Side' || isNamed(meal, /סלט|salad|slaw/i) },
+  { id: 'breakfast', text: 'ארוחת בוקר', test: (meal) => meal.category === 'Breakfast' },
+  { id: 'dessert', text: 'קינוחים', test: (meal) => meal.category === 'Dessert' },
+  { id: 'own', text: 'המתכונים שלי', test: (meal) => meal.category === 'Own' },
+];
 
 // "כמה להשקיע?" בוחרים אפשרות אחת. max = עד כמה נקודות קושי מותר ברמה הזאת
 const LEVELS = [
@@ -37,6 +51,16 @@ const LABELS = [
   { id: 'low-fat', text: 'מעט שומן', test: isLowFat },
   { id: 'light', text: 'ארוחה קלה', test: isLight },
 ];
+
+// ---------- סוג המנה ----------
+function isNamed(meal, pattern) {
+  return pattern.test(`${meal.name} ${meal.english ?? ''}`);
+}
+
+// לפי הסוג שכתוב במתכון. ב"שונות" ובמתכון שלכם הסוג לא אומר מה יש בו, ולכן בודקים את המצרכים
+function isMadeOf(meal, categories, groups) {
+  return categories.includes(meal.category) || (['Miscellaneous', 'Own'].includes(meal.category) && hasGroup(meal, groups));
+}
 
 // ---------- רמת קושי ----------
 function mentions(meal, pattern) {
@@ -153,7 +177,7 @@ function gramsOf(meal, group) {
     }, 0);
 }
 
-// במתכון שהמשתמש הוסיף אין כמויות, ולכן לא מעריכים בו תזונה
+// במתכון שהמשתמש הוסיף הכמויות לא תמיד כתובות, ולכן לא מעריכים בו תזונה
 function isHighProtein(meal) {
   return meal.category !== 'Own' && gramsOf(meal, 'protein') >= 400;
 }

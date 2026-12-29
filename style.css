@@ -563,14 +563,29 @@ summary {
   color: var(--ink);
 }
 
-.selects {
-  display: flex;
-  gap: 12px;
-  margin-top: 16px;
+/* סוגי המנות תופסים שורה שלמה, ולידם בחירת המטבח */
+.wide {
+  width: 100%;
+}
+
+.wide > .filter-row {
+  align-items: center;
+  gap: 10px 24px;
 }
 
 .filter {
-  width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.filter select {
+  width: 160px;
 }
 
 .rules {
