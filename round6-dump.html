@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="UTF-8"><title>dump</title></head><body><pre id="out">loading</pre>
+<script src="foods.js"></script><script src="recipes.js"></script><script src="israeli.js"></script><script src="photos.js"></script><script src="estimates.js"></script>
+<script>
+const DICTIONARY=new Map(FOODS.flatMap(f=>[...f.names,...f.api].map(n=>[n.toLowerCase(),f])));const BASIC_NAMES=FOODS.filter(f=>f.basic).map(f=>f.names[0]);
+function toHebrew(n){const k=n.trim().toLowerCase();return DICTIONARY.get(k)?.names[0]??k}
+(async()=>{const P=new URLSearchParams(location.search);const all=[];
+for(const c of 'abcdefghijklmnopqrstuvwxyz1'){for(let t=0;t<3;t++){try{const r=await fetch('https://www.themealdb.com/api/json/v1/1/search.php?f='+c);const d=await r.json();all.push(...(d.meals||[]));break}catch(e){await new Promise(r=>setTimeout(r,500))}}}
+const M=all.map(m=>({n:m.strMeal,c:m.strCategory,a:m.strArea,i:Array.from({length:20},(_,i)=>[m['strIngredient'+(i+1)],m['strMeasure'+(i+1)]]).filter(x=>x[0]&&x[0].trim()),ins:m.strInstructions||''}));
+const opt=x=>/^(to serve|garnish)|לא חובה|או מים/i.test(x[1]||'');
+const need=m=>new Set(m.i.filter(x=>!opt(x)&&!BASIC_NAMES.includes(toHebrew(x[0]))).map(x=>toHebrew(x[0]))).size;
+let o='';
+if(P.get('v')==='names')o=M.map(m=>m.n+'|'+m.c.slice(0,4)).join(' ; ');
+if(P.get('v')==='few'){const h={},r={};M.forEach(m=>{const k=need(m);h[k]=(h[k]||0)+1;r[m.i.length]=(r[m.i.length]||0)+1});o='total '+M.length+' need '+JSON.stringify(h)+' raw '+JSON.stringify(r)+'\n'+M.filter(m=>need(m)<=3).map(m=>need(m)+' '+m.i.length+' '+m.n+' ['+m.c+'/'+m.a+'] '+m.i.map(x=>x[0]+(opt(x)?'?':'')).join(', ')).sort().join('\n')}
+if(P.get('v')==='cats'){const h={},a={};M.forEach(m=>{h[m.c]=(h[m.c]||0)+1;a[m.a]=(a[m.a]||0)+1});o=JSON.stringify(h)+JSON.stringify(a)}
+document.getElementById('out').textContent=o+'\nDONE'})()
+</script></body></html>
