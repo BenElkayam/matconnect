@@ -935,7 +935,7 @@ const ISRAELI_RECIPES = [
     english: 'Spanish Potato Tortilla',
     emoji: '🥔',
     category: 'Vegetarian',
-    area: 'Israeli',
+    area: 'Spanish',
     minutes: 60,
     ingredients: [
       ['תפוחי אדמה', '6'], ['בצל', '1 גדול'], ['ביצים', '12'], ['שמן זית', 'כמות שמכסה את תפוחי האדמה, ועוד מעט לטיגון'],
@@ -2939,7 +2939,7 @@ const ISRAELI_RECIPES = [
     english: 'Homemade Focaccia',
     emoji: '🫓',
     category: 'Vegan',
-    area: 'Israeli',
+    area: 'Italian',
     ingredients: [
       ['קמח', '500 גרם'], ['שמרים', '1 כף שמרים יבשים'], ['מים', '1½ כוסות חמימים'], ['שמן זית', '2 כפות בבצק, ועוד לזילוף'],
       ['מלח', '1 כפית בבצק, ועוד מלח גס לפיזור'], ['סוכר', '1 כפית'], ['רוזמרין', 'לפי הטעם, לא חובה'], ['זיתים', 'לפי הטעם, לא חובה'],
@@ -3644,7 +3644,7 @@ const ISRAELI_RECIPES = [
     english: 'Homemade Potato Gnocchi',
     emoji: '🥔',
     category: 'Pasta',
-    area: 'Israeli',
+    area: 'Italian',
     level: 'hard',
     ingredients: [
       ['תפוחי אדמה', '1½ ק"ג'], ['קמח', '2 כוסות, בהדרגה'], ['ביצים', '1 גדולה'], ['מלח', 'קורט'],
