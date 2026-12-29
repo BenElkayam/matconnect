@@ -288,7 +288,7 @@ async function loadRecipes() {
   render();
 }
 
-// מי שמחפש מנה, או בוחר סוג כשהמקרר ריק, רוצה לראות גם מתכונים שחסר בהם הרבה
+// מי שמחפש מנה, או בוחר מה בא לו כשהמקרר ריק, רוצה לראות גם מתכונים שחסר בהם הרבה
 function startLimits() {
   return { now: PAGE_SIZE, near: PAGE_SIZE, far: isBrowsing() ? PAGE_SIZE : 0 };
 }
@@ -418,7 +418,7 @@ function matchesDish(meal, query) {
 // ---------- מה מציגים ----------
 // האם מסתכלים על כל המתכונים, ולא רק על מה שמתאים למקרר
 function isBrowsing() {
-  return dishQuery !== '' || (fridge.length === 0 && dishType !== 'all');
+  return dishQuery !== '' || (fridge.length === 0 && hasChoice());
 }
 
 // המתכונים לפני הסינון: המועדפים, תוצאות החיפוש לפי שם, או מה שמתאים למקרר
@@ -438,8 +438,30 @@ function passesFilters(meal) {
     && LABELS.filter((label) => labels.includes(label.id)).every((label) => label.test(meal));
 }
 
+// האם בחרו סוג, רמה או מטבח
+function hasChoice() {
+  return dishType !== 'all' || level !== 'all' || area !== 'all';
+}
+
 function hasFilters() {
-  return dishType !== 'all' || level !== 'all' || area !== 'all' || labels.length > 0;
+  return hasChoice() || labels.length > 0;
+}
+
+// מה שבחרו, במילים: 'מרקים, מושקע, ישראלי'
+function choiceText() {
+  const names = [
+    TYPES.find((type) => type.id === dishType)?.text,
+    LEVELS.find((item) => item.id === level)?.text,
+    AREA_NAMES[area] ?? (area === 'all' ? undefined : area),
+  ];
+  return names.filter((name) => name !== undefined).join(', ');
+}
+
+// המטבחים שאפשר לבחור. כשהמקרר ריק מציעים את כולם, גם לפני שהמתכונים נטענו
+function areaChoices(all) {
+  if (fridge.length > 0 || onlyFavorites || dishQuery !== '') return all.map((meal) => meal.area ?? 'Unknown');
+  if (!loaded) return Object.keys(AREA_NAMES);
+  return [...ownMeals, ...recipes].map((meal) => meal.area ?? 'Unknown');
 }
 
 // המצרך מהמילון שחסר בהכי הרבה מתכונים ברשימה: { name: 'חלב', count: 3 }
@@ -548,18 +570,23 @@ function clearFilters() {
   saveList(LABELS_KEY, labels);
 }
 
-// לחיצה שנייה על אותו סוג מבטלת אותו. כשהמקרר ריק, סוג מציג את כל המתכונים שלו
-function chooseType(id) {
-  dishType = dishType === id ? 'all' : id;
+// אחרי בחירה של סוג, רמה או מטבח. כשהמקרר ריק מציגים את כל המתכונים שמתאימים לבחירה
+function showChoice() {
   limits = startLimits();
   if (isBrowsing()) loadOrRender();
   else render();
 }
 
+// לחיצה שנייה על אותו סוג מבטלת אותו
+function chooseType(id) {
+  dishType = dishType === id ? 'all' : id;
+  showChoice();
+}
+
 // לחיצה שנייה על אותה רמה מבטלת אותה
 function chooseLevel(id) {
   level = level === id ? 'all' : id;
-  render();
+  showChoice();
 }
 
 function toggleLabel(id) {
@@ -975,9 +1002,9 @@ function statusText(all, groups) {
   if (onlyFavorites) return `מועדפים שמוצגים: ${found}`;
   if (dishQuery !== '' && found === 0) return `לא נמצאו מתכונים בשם "${dishQuery}". נסו שם קצר יותר או מילה אחת.`;
   if (dishQuery !== '') return `לחיפוש "${dishQuery}" נמצאו: ${countText(found)}`;
-  if (isBrowsing()) return `${TYPES.find((type) => type.id === dishType).text}: ${countText(found)}. סמנו מה יש במקרר כדי לראות מה חסר לכם.`;
+  if (isBrowsing()) return `${choiceText()}: ${countText(found)}. סמנו מה יש במקרר כדי לראות מה חסר לכם.`;
   if (homeFoods().length === 0 && found > 0) return 'אלה המתכונים שהוספתם. לחצו על מצרך כדי לקבל עוד.';
-  if (homeFoods().length === 0) return 'המקרר ריק. לחצו על מצרך אחד לפחות כדי לקבל מתכונים.';
+  if (homeFoods().length === 0) return 'המקרר ריק. לחצו על מצרך אחד לפחות, או בחרו מה בא לכם.';
   if (found === 0) return 'לא נמצאו מתכונים עם המצרכים האלה. נסו להוסיף מצרך אחר.';
   if (groups.now.length + groups.near.length === 0) return 'בכל המתכונים שנמצאו חסרים 3 מצרכים ויותר. נסו להוסיף מצרך.';
   const now = groups.now.length > 0 ? `אפשר להכין עכשיו: ${countText(groups.now.length)}. ` : '';
@@ -1060,7 +1087,7 @@ function renderFilters(all) {
   mainFilters.replaceChildren(...mainLabels.map(createLabel));
   moreFilters.replaceChildren(...moreLabels.map(createLabel));
   moreTitle.textContent = hiddenCount > 0 ? `עוד (${hiddenCount})` : 'עוד';
-  fillSelect(areaSelect, all.map((meal) => meal.area ?? 'Unknown'), AREA_NAMES, area);
+  fillSelect(areaSelect, areaChoices(all), AREA_NAMES, area);
   clearFiltersButton.hidden = !hasFilters();
 }
 
@@ -1142,12 +1169,12 @@ clearDishButton.addEventListener('click', showRecipes);
 
 areaSelect.addEventListener('change', () => {
   area = areaSelect.value;
-  render();
+  showChoice();
 });
 
 clearFiltersButton.addEventListener('click', () => {
   clearFilters();
-  render();
+  showChoice();
 });
 
 favoritesButton.addEventListener('click', () => {
