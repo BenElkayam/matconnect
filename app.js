@@ -418,7 +418,7 @@ function matchesDish(meal, query) {
 // ---------- מה מציגים ----------
 // האם מסתכלים על כל המתכונים, ולא רק על מה שמתאים למקרר
 function isBrowsing() {
-  return dishQuery !== '' || (homeFoods().length === 0 && dishType !== 'all');
+  return dishQuery !== '' || (fridge.length === 0 && dishType !== 'all');
 }
 
 // המתכונים לפני הסינון: המועדפים, תוצאות החיפוש לפי שם, או מה שמתאים למקרר
